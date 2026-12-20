@@ -1,0 +1,125 @@
+{
+  "CAMERA_01": {
+    "name": "Sriperumbudur Junction (NH 48)",
+    "lat": 12.966611,
+    "lon": 79.945477,
+    "seed_lat": 12.9666,
+    "seed_lon": 79.9458,
+    "osm_seed": "node/243327628",
+    "road": "NH 48",
+    "snapped": true,
+    "status": "Snapped by OSRM driving profile to the nearest drivable road",
+    "snap_distance_m": 35.1
+  },
+  "CAMERA_02": {
+    "name": "Oragadam Junction (SH 48/57)",
+    "lat": 12.838565,
+    "lon": 79.945451,
+    "seed_lat": 12.83865,
+    "seed_lon": 79.94524,
+    "osm_seed": "node/3884413987",
+    "road": "SH 48 / SH 57",
+    "snapped": true,
+    "status": "Snapped by OSRM driving profile to the nearest drivable road",
+    "snap_distance_m": 24.8
+  },
+  "CAMERA_03": {
+    "name": "Kathipara Junction, Chennai",
+    "lat": 13.00727,
+    "lon": 80.20371,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://en.wikipedia.org/wiki/Kathipara_Junction",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_04": {
+    "name": "Koyambedu Junction, Chennai",
+    "lat": 13.0761,
+    "lon": 80.1992,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://en.wikipedia.org/wiki/Koyambedu_Junction",
+    "status": "Approximate named junction point; not a verified CCTV location"
+  },
+  "CAMERA_05": {
+    "name": "Gandhipuram Central Bus Stand, Coimbatore",
+    "lat": 11.01412,
+    "lon": 76.96692,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://mapcarta.com/W506390719",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_06": {
+    "name": "Periyar Bus Stand, Madurai",
+    "lat": 9.91605,
+    "lon": 78.11117,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://mapcarta.com/N12882891478",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_07": {
+    "name": "Central Bus Stand, Tiruchirappalli",
+    "lat": 10.79844,
+    "lon": 78.68028,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://mapcarta.com/W205272990",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_08": {
+    "name": "M.G.R. Central Bus Stand, Salem",
+    "lat": 11.6673,
+    "lon": 78.1424,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://en.wikipedia.org/wiki/Bharat_Ratna_Dr._M.G.R._Central_Bus_Stand",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_09": {
+    "name": "Green Circle, Vellore",
+    "lat": 12.92965,
+    "lon": 79.13375,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://www.auxiliumcollege.edu.in/Admin_Dashboard/Admin_Uploads/AUX5763-Annual%20report-%20NCC%202023-24%5B1449%5D.pdf",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_10": {
+    "name": "Central Bus Stand, Erode",
+    "lat": 11.347,
+    "lon": 77.7197,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://en.wikipedia.org/wiki/Central_Bus_Station,_Erode",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_11": {
+    "name": "Old Bus Stand, Tiruppur",
+    "lat": 11.09819,
+    "lon": 77.34826,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://mapcarta.com/W1363614386",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_12": {
+    "name": "New Bus Stand, Thoothukudi",
+    "lat": 8.81057,
+    "lon": 78.13736,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://mapcarta.com/N11906447553",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  },
+  "CAMERA_13": {
+    "name": "Tirunelveli Junction railway station",
+    "lat": 8.73122,
+    "lon": 77.70834,
+    "location_type": "SIMULATED_ORIGIN",
+    "coordinates_approximate": true,
+    "coordinates_source_url": "https://mapcarta.com/N5351690318",
+    "status": "Approximate named landmark point; not a verified CCTV location"
+  }
+}

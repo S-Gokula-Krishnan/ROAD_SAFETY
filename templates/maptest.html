@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoadGuard - Local Leaflet Check</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; color: #17202a; }
+    header { padding: 12px 18px; background: #172b3a; color: #fff; }
+    header small { display: block; margin-top: 4px; color: #d2e4ef; }
+    #map { height: calc(100vh - 68px); min-height: 360px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>RoadGuard - local Leaflet check</strong>
+    <small>SIMULATED DEMO — map centered on Sriperumbudur; no live emergency service integration.</small>
+  </header>
+  <div id="map" role="application" aria-label="Map centered on Sriperumbudur"></div>
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+  <script>
+    const sriperumbudur = [12.9666, 79.9458];
+    const map = L.map('map').setView(sriperumbudur, 13);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(map);
+
+    L.marker(sriperumbudur)
+      .addTo(map)
+      .bindPopup('Sriperumbudur demo center')
+      .openPopup();
+  </script>
+</body>
+</html>

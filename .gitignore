@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+datasets/
+runs/
+backup_20dec/
+frontend/node_modules/
+frontend/dist/
+static/model_output/
+*.log
+*.tmp

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadGuard Emergency - Control Room</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<style>
+ :root{color-scheme:dark}body{font-family:system-ui,sans-serif;margin:0;background:#0f1419;color:#e6e6e6}
+ header{padding:14px 20px;background:#1a222c;border-bottom:1px solid #2a3542}header small{color:#9bb}
+ .wrap{padding:16px 20px;max-width:1200px;margin:auto}.banner{padding:10px 12px;border:1px solid #6a5728;background:#302816;color:#f5dfa1;border-radius:7px;margin-bottom:12px}
+ .mapbox{background:#1a222c;border:1px solid #2a3542;border-radius:8px;padding:12px;margin-bottom:14px}#map{height:420px;border-radius:6px;background:#e6e8eb;color:#18232d}
+ .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:10px 0 2px}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+ .inc{background:#1a222c;border:1px solid #2a3542;border-radius:8px;padding:14px;margin-bottom:14px}
+ .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;margin-right:6px}.HIGH_CONFIDENCE{background:#7a1f1f}.SUSPECTED{background:#7a5a1f}.st{background:#27445c}.ok{background:#1f6a3a}.mock{background:#5d4a22;color:#ffe4a2}
+ table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #2a3542}
+ button{padding:6px 12px;margin-right:6px;border:0;border-radius:5px;cursor:pointer}.c{background:#2e8b57;color:#fff}.d{background:#8b3a3a;color:#fff}
+ .log{font-size:12px;color:#9ab;margin-top:8px;max-height:110px;overflow:auto}a{color:#6cb6ff}
+ .leaflet-popup-content-wrapper,.leaflet-popup-tip{color:#18232d}
+ .modelbox{background:#1a222c;border:1px solid #2a3542;border-radius:8px;padding:12px;margin-bottom:14px}
+ .modelgrid{display:grid;grid-template-columns:minmax(220px,360px) 1fr;gap:12px;margin-top:10px}
+ #modelPreview{width:100%;max-height:520px;object-fit:contain;background:#0b0f14;border-radius:6px}
+ #modelResults{font-size:14px}#modelResults table{margin-top:0}
+ #modelVideoPreview{width:100%;max-height:520px;background:#0b0f14;border-radius:6px}
+</style></head><body>
+<header><b>RoadGuard Emergency</b> - control room <small>(DEMO - not a real emergency service | mock ambulance fleet | hospital capacity and contact fields are MOCK) | escalation timeout {{ timeout|int }}s</small></header>
+<div class="wrap">
+ <div class="banner">DEMO - not a real emergency service. If this is a real emergency, call 112 / 108.</div>
+ <div class="banner"><b>Data status:</b> OSM hospital coordinates are candidates. Trauma capability, beds and contact are unverified MOCK fields. Camera markers start at OSM place points until the road-snap script is run.</div>
+ <section class="modelbox">
+  <b>Image inference</b>
+  <div style="margin-top:8px">
+   <input id="modelImage" type="file" accept="image/*">
+   <button class="c" type="button" onclick="runModel()">Run local YOLOv8</button>
+   <button class="c" type="button" onclick="runRoboflowModel()">Run Roboflow workflow</button>
+  </div>
+  <div class="modelgrid">
+   <img id="modelPreview" alt="YOLOv8 inference result" style="display:none">
+   <div><div id="modelResults">Choose an image and run the local trained model.</div><hr style="border:0;border-top:1px solid #2a3542;margin:12px 0"><div id="roboflowResults">Roboflow serverless image inference is ready when ROBOFLOW_API_KEY is configured for the app process.</div></div>
+  </div>
+  <hr style="border:0;border-top:1px solid #2a3542;margin:14px 0">
+  <b>YOLOv8 video inference</b>
+  <div style="margin-top:8px">
+   <input id="modelVideo" type="file" accept="video/*">
+   <button class="c" type="button" onclick="runVideoModel()">Run on Video</button>
+  </div>
+  <div class="modelgrid" style="margin-top:10px">
+   <video id="modelVideoPreview" controls style="display:none"></video>
+   <div id="modelVideoResults">Choose a prerecorded MP4 or other supported video.</div>
+  </div>
+ </section>
+ <section class="mapbox"><b>Sriperumbudur response map</b><div style="margin:8px 0"><label>Camera <select id="simCamera"></select></label> <label>Event <select id="simState"><option value="SUSPECTED_CRASH">SUSPECTED</option><option value="HIGH_CONFIDENCE_CRASH_CANDIDATE">HIGH-CONFIDENCE</option></select></label> <button class="c" onclick="simulateCrash()">Simulate crash</button></div><div id="map" role="img" aria-label="OpenStreetMap with demo cameras, hospitals, mock ambulances and route legs"></div>
+  <div class="legend"><span><i class="dot" style="background:#e24b4b"></i>Camera</span><span><i class="dot" style="background:#e2a02c"></i>Hospital (operational fields MOCK)</span><span><i class="dot" style="background:#31a867"></i>Mock ambulance (road snap pending)</span></div>
+  <small>Base map: OpenStreetMap contributors. If internet is offline, the locally served map code and demo data still load, but background tiles need a network connection.</small>
+ </section>
+ <div id="list">No incidents yet.</div>
+</div>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+const map=L.map('map').setView([12.90,79.945],10);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
+const layers=L.layerGroup().addTo(map);
+const routeLayers=L.layerGroup().addTo(map);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hospitalMockSummary(h){return `Trauma: ${h.trauma_capable===null?'unknown':(h.trauma_capable?'yes':'no')} (MOCK)<br>Beds: ${h.beds_available??'blank'} (MOCK)<br>Contact: ${h.contact||'blank'} (MOCK)`}
+async function loadMapData(){
+ const [cameras,hospitals,ambulances]=await Promise.all(['/cameras','/hospitals','/ambulances'].map(u=>fetch(u).then(r=>r.json())));
+ const bounds=[];layers.clearLayers();
+ document.getElementById('simCamera').innerHTML=Object.entries(cameras).map(([id,c])=>`<option value="${esc(id)}">${esc(id)} — ${esc(c.name)}</option>`).join('');
+ Object.entries(cameras).forEach(([id,c])=>{const p=[c.lat,c.lon];bounds.push(p);L.circleMarker(p,{radius:9,color:'#7a1515',fillColor:'#e24b4b',fillOpacity:.95,weight:2}).bindPopup(`<b>${esc(id)} — ${esc(c.name)}</b><br>${c.lat.toFixed(6)}, ${c.lon.toFixed(6)}<br>${esc(c.status||'Road snap status unknown')}<br>OSM seed: ${esc(c.osm_seed||'source pending')}`).addTo(layers)});
+ hospitals.forEach(h=>{const p=[h.lat,h.lon];bounds.push(p);L.circleMarker(p,{radius:7,color:'#80510e',fillColor:'#e2a02c',fillOpacity:.95,weight:2}).bindPopup(`<b>${esc(h.name)}</b><br>${h.lat.toFixed(6)}, ${h.lon.toFixed(6)}<br>${hospitalMockSummary(h)}<br><a target="_blank" href="${esc(h.source_url||'#')}">OSM feature</a>`).addTo(layers)});
+ ambulances.forEach(a=>{const p=[a.lat,a.lon];bounds.push(p);L.circleMarker(p,{radius:6,color:'#17663d',fillColor:'#31a867',fillOpacity:.95,weight:2}).bindPopup(`<b>${esc(a.name)}</b> <span class="mock">MOCK</span><br>${a.lat.toFixed(6)}, ${a.lon.toFixed(6)}<br>${a.snapped?'Snapped to driving road':'Road snap pending'}`).addTo(layers)});
+ if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:12});
+}
+async function simulateCrash(){
+ const camera_id=document.getElementById('simCamera').value;
+ const state=document.getElementById('simState').value;
+ const event_id='SIM-'+Date.now()+'-'+Math.random().toString(16).slice(2,8);
+ await fetch('/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event_id,event_type:'POTENTIAL_CRASH',state,camera_id,vehicle_ids:[],source:'simulated'})});
+ load();
+}
+async function act(id,action){await fetch(`/incidents/${id}/review`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});load();}
+async function runVideoModel(){
+ const input=document.getElementById('modelVideo');
+ if(!input.files.length){document.getElementById('modelVideoResults').textContent='Choose a video first.';return;}
+ const output=document.getElementById('modelVideoResults');
+ output.textContent='Processing video with YOLOv8...';
+ const form=new FormData();form.append('video',input.files[0]);
+ try{
+  const r=await fetch('/model/predict-video',{method:'POST',body:form});
+  const d=await r.json();
+  if(!r.ok){output.textContent=d.error||'Video inference failed';return;}
+  const preview=document.getElementById('modelVideoPreview');
+  preview.src=d.video_url;preview.style.display='block';preview.load();
+  const counts=Object.entries(d.class_counts||{}).map(([name,count])=>`${esc(name)}: ${count}`).join(', ')||'none';
+  output.innerHTML=`<b>Model:</b> ${esc(d.model)}<br><b>Frames processed:</b> ${d.processed_frames}${d.source_frames?` / ${d.source_frames}`:''}<br><b>Detection boxes:</b> ${d.detections}<br><b>Classes:</b> ${counts}<br><a href="${esc(d.video_url)}" download>Download annotated video</a>`;
+ }catch(e){output.textContent='Video inference failed: '+e.message;}
+}
+async function runModel(){
+ const input=document.getElementById('modelImage');
+ if(!input.files.length){document.getElementById('modelResults').textContent='Choose an image first.';return;}
+ const output=document.getElementById('modelResults');
+ output.textContent='Running YOLOv8...';
+ const form=new FormData();form.append('image',input.files[0]);
+ try{
+  const r=await fetch('/model/predict',{method:'POST',body:form});
+  const d=await r.json();
+  if(!r.ok){output.textContent=d.error||'Inference failed';return;}
+  const preview=document.getElementById('modelPreview');
+  preview.src=d.image;preview.style.display='block';
+  output.innerHTML=`<b>Model:</b> ${esc(d.model)}<br><b>Detections:</b> ${d.detections.length}`+(d.detections.length?`<table><tr><th>Class</th><th>Confidence</th><th>Box</th></tr>${d.detections.map(x=>`<tr><td>${esc(x.class)}</td><td>${(x.confidence*100).toFixed(1)}%</td><td>${x.box.map(v=>v.toFixed(1)).join(', ')}</td></tr>`).join('')}</table>`:'');
+ }catch(e){output.textContent='Inference failed: '+e.message;}
+}
+async function runRoboflowModel(){
+ const input=document.getElementById('modelImage');
+ const output=document.getElementById('roboflowResults');
+ if(!input.files.length){output.textContent='Choose an image first.';return;}
+ output.textContent='Running the published Roboflow workflow...';
+ const form=new FormData();form.append('image',input.files[0]);
+ try{
+  const r=await fetch('/model/roboflow-predict',{method:'POST',body:form});
+  const d=await r.json();
+  if(!r.ok){output.textContent=d.error||'Roboflow inference failed';return;}
+  const dims=d.image?`${d.image.width||'?'} × ${d.image.height||'?'}`:'unknown';
+  output.innerHTML=`<b>Workflow output:</b> ${esc(d.output_name)}<br><b>Image:</b> ${esc(dims)}<br><b>Detections:</b> ${d.predictions.length}`+(d.predictions.length?`<table><tr><th>Class</th><th>Confidence</th><th>Center</th><th>Size</th></tr>${d.predictions.map(x=>`<tr><td>${esc(x.class||'unknown')}</td><td>${x.confidence==null?'':(x.confidence*100).toFixed(1)+'%'}</td><td>${x.x==null?'':`${Number(x.x).toFixed(1)}, ${Number(x.y).toFixed(1)}`}</td><td>${x.width==null?'':`${Number(x.width).toFixed(1)} × ${Number(x.height).toFixed(1)}`}</td></tr>`).join('')}</table>`:'');
+ }catch(e){output.textContent='Roboflow inference failed: '+e.message;}
+}
+async function load(){
+ const r=await fetch('/incidents');const d=await r.json();
+ routeLayers.clearLayers();
+ for(const i of d){
+  if(i.status==='ASSIGNED'||i.state==='HIGH_CONFIDENCE'){
+   try{const rr=await fetch(`/incidents/${encodeURIComponent(i.id)}/route`);const rd=await rr.json();
+    for(const [key,color,label] of [['leg_a','#2468d8','Route A'],['leg_b','#8b3fb0','Route B']]){const leg=rd[key];if(leg&&leg.coordinates&&leg.coordinates.length>1){L.polyline(leg.coordinates,{color,weight:5,opacity:.85}).bindPopup(`${label}: ${leg.engine}<br>${(leg.distance_m/1000).toFixed(1)} km, ${(leg.duration_s/60).toFixed(1)} min<br>${leg.label}`).addTo(routeLayers);}}
+   }catch(e){console.warn('route display unavailable',e);}
+  }
+ }
+ document.getElementById('list').innerHTML=d.length?d.map(i=>`
+ <div class="inc">
+  <span class="tag ${esc(i.state)}">${esc(i.state)}</span><span class="tag st">${esc(i.status)}</span><span class="tag mock">${esc(i.source||'simulated')}</span>
+  <b>${esc(i.id)}</b> camera ${esc(i.camera_id)} @ ${i.lat.toFixed(4)}, ${i.lon.toFixed(4)} |
+  vehicles ${esc((i.event.vehicle_ids||[]).join(', '))} | ${esc(i.received_at)}
+  ${i.assigned_hospital?`<div>Assigned: <b>${esc(i.assigned_hospital)}</b></div>`:''}
+  ${i.status==='PENDING_REVIEW'?`<div style="margin-top:8px"><button class="c" onclick="act('${esc(i.id)}','confirm')">Confirm crash</button><button class="d" onclick="act('${esc(i.id)}','dismiss')">Dismiss</button></div>`:''}
+  ${i.alerts.length?`<table><tr><th>Hospital</th><th>Tier</th><th>Dist</th><th>Estimate min</th><th>Trauma (MOCK)</th><th>State</th><th>Reply (s)</th></tr>${i.alerts.map(a=>`<tr><td>${esc(a.hospital)}</td><td>${a.tier_km} km</td><td>${a.distance_km} km</td><td>${a.est_road_minutes}</td><td>${a.trauma_capable===null?'unknown':(a.trauma_capable?'yes':'no')} (MOCK)</td><td>${esc(a.state)}</td><td>${a.reply_seconds??''}</td></tr>`).join('')}</table>`:''}
+  <div class="log">${i.log.map(l=>esc(l.t.slice(11,19))+' '+esc(l.msg)).join('<br>')}</div>
+ </div>`).join(''):'No incidents yet.';
+}
+loadMapData();load();setInterval(load,2000);setTimeout(()=>map.invalidateSize(),100);
+</script></body></html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ h.name }} - Emergency Pre-alerts</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#101820;color:#eee}
+ header{padding:14px 20px;background:#1a2a3a}
+ .wrap{padding:16px 20px;max-width:720px;margin:auto}
+ .al{background:#3a1a1a;border:2px solid #c0392b;border-radius:8px;padding:14px;margin-bottom:14px}
+ .al.done{background:#1a222c;border-color:#2a3542}
+ button{padding:10px 18px;margin-right:8px;border:0;border-radius:6px;font-size:15px;cursor:pointer}
+ .a{background:#2e8b57;color:#fff}.b{background:#b07a1f;color:#fff}
+ small{color:#9ab}
+</style></head><body>
+<header><b>{{ h.name }}</b> <small>({{ h.id }}) - simulated pre-alert inbox. Trauma, beds and contact are MOCK demo fields.</small></header>
+<div class="wrap" id="box">No active pre-alerts.</div>
+<div class="wrap"><small>Demo readiness fields (MOCK): trauma-capable = {{ 'unknown' if h.trauma_capable is none else ('yes' if h.trauma_capable else 'no') }}, beds available = {{ h.beds_available if h.beds_available is not none else 'blank' }}, contact = {{ h.contact or 'blank' }}.</small></div>
+<script>
+const HID="{{ h.id }}";
+let seen=new Set();
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(()=>o.stop(),300)}catch(e){}}
+async function reply(id,response){await fetch(`/incidents/${id}/ack`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hospital_id:HID,response})});load();}
+async function load(){
+ const d=await (await fetch('/incidents')).json();
+ const mine=[];
+ d.forEach(i=>i.alerts.filter(a=>a.hospital_id===HID).forEach(a=>mine.push([i,a])));
+ document.getElementById('box').innerHTML=mine.length?mine.map(([i,a])=>{
+  if(a.state==='SENT'&&!seen.has(i.id)){seen.add(i.id);beep();}
+  return `<div class="al ${a.state==='SENT'?'':'done'}">
+   <b>${esc(i.id)}</b> - ${esc(i.state)} crash candidate<br>
+   Camera ${esc(i.camera_id)} @ ${i.lat.toFixed(4)}, ${i.lon.toFixed(4)}
+   (<a style="color:#6cb6ff" target="_blank" href="https://www.openstreetmap.org/?mlat=${i.lat}&mlon=${i.lon}#map=16/${i.lat}/${i.lon}">map</a>)<br>
+   ${a.distance_km} km away, ${a.est_road_minutes} min straight-line-based estimate (not live traffic) | received ${esc(a.sent_at.slice(11,19))}<br>
+   Vehicles: ${esc((i.event.vehicle_ids||[]).join(', '))}<br><br>
+   ${a.state==='SENT'?`<button class="a" onclick="reply('${esc(i.id)}','accept')">Accept</button><button class="b" onclick="reply('${esc(i.id)}','busy')">Busy</button>`:`<b>${esc(a.state)}</b>`}
+  </div>`}).join(''):'No active pre-alerts.';
+}
+load();setInterval(load,2000);
+</script></body></html>

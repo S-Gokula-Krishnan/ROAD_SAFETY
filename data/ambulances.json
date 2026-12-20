@@ -1,0 +1,68 @@
+[
+  {
+    "id": "AMB_01",
+    "name": "Mock ambulance 01",
+    "lat": 12.966611,
+    "lon": 79.945477,
+    "available": true,
+    "snapped": true,
+    "snap_distance_m": 35.1,
+    "seed_source": "OSM Sriperumbudur town node 243327628",
+    "source_url": "https://www.openstreetmap.org/node/243327628"
+  },
+  {
+    "id": "AMB_02",
+    "name": "Mock ambulance 02",
+    "lat": 12.970403,
+    "lon": 79.951783,
+    "available": true,
+    "snapped": true,
+    "snap_distance_m": 39.7,
+    "seed_source": "OSM Jaya Hospital node 6933514302",
+    "source_url": "https://www.openstreetmap.org/node/6933514302"
+  },
+  {
+    "id": "AMB_03",
+    "name": "Mock ambulance 03",
+    "lat": 12.967034,
+    "lon": 79.946824,
+    "available": true,
+    "snapped": true,
+    "snap_distance_m": 26.2,
+    "seed_source": "OSM Sri Sharada Hospital node 7820652174",
+    "source_url": "https://www.openstreetmap.org/node/7820652174"
+  },
+  {
+    "id": "AMB_04",
+    "name": "Mock ambulance 04",
+    "lat": 12.925682,
+    "lon": 79.88157,
+    "available": true,
+    "snapped": true,
+    "snap_distance_m": 9.8,
+    "seed_source": "OSM Pandiyan Hospital node 7820652136",
+    "source_url": "https://www.openstreetmap.org/node/7820652136"
+  },
+  {
+    "id": "AMB_05",
+    "name": "Mock ambulance 05",
+    "lat": 12.838565,
+    "lon": 79.945451,
+    "available": true,
+    "snapped": true,
+    "snap_distance_m": 24.8,
+    "seed_source": "OSM Oragadam town node 3884413987",
+    "source_url": "https://www.openstreetmap.org/node/3884413987"
+  },
+  {
+    "id": "AMB_06",
+    "name": "Mock ambulance 06",
+    "lat": 12.85563,
+    "lon": 79.932602,
+    "available": true,
+    "snapped": true,
+    "snap_distance_m": 46.0,
+    "seed_source": "OSM Oragadam Industrial Park way 202471880",
+    "source_url": "https://www.openstreetmap.org/way/202471880"
+  }
+]
