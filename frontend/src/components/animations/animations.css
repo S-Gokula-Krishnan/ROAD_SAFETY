@@ -1,0 +1,9 @@
+.rg-badge{display:inline-block;font:600 11px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:4px 8px;border-radius:99px;border:1px solid #78591a;color:#fcd34d;background:rgba(245,158,11,.08)}
+.radar__sweep{transform-origin:50% 50%;animation:rg-spin 6s linear infinite}.radar__ping{transform-origin:center;transform-box:fill-box;animation:rg-ping 3.2s ease-out infinite}
+@keyframes rg-spin{to{transform:rotate(360deg)}}@keyframes rg-ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.route__dash{stroke-dasharray:6 8;animation:rg-dash 1.2s linear infinite}@keyframes rg-dash{to{stroke-dashoffset:-28}}.route__pulse{transform-box:fill-box;transform-origin:center;animation:rg-ping 2.4s ease-out infinite}
+.net__flow{stroke-dasharray:4 10;animation:rg-dash 1.4s linear infinite}.net__node{transition:transform .2s}.net__node:hover{transform:scale(1.06)}
+.sensor__wave{stroke-dasharray:1}.sensor__gyro{transform-origin:50% 50%;animation:rg-spin 9s linear infinite}.sensor__ring{transform-box:fill-box;transform-origin:center;animation:rg-ping 2.8s ease-out infinite}
+.journey__step{transition:border-color .4s,background .4s,transform .4s}.journey__bar{transition:width .8s ease}.journey__live{animation:rg-glow 2.4s ease-in-out infinite}@keyframes rg-glow{50%{box-shadow:0 0 0 6px rgba(56,189,248,.14)}}
+.rg-slide-in{animation:rg-slide .5s ease both}@keyframes rg-slide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.radar__sweep,.radar__ping,.route__dash,.route__pulse,.net__flow,.sensor__gyro,.sensor__ring,.journey__live,.rg-slide-in{animation:none!important}}

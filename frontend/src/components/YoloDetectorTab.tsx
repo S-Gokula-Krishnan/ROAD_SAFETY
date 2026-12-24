@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ImageUp, Video, Info, UploadCloud, Camera, Square } from 'lucide-react';
+import ResponseJourney from './animations/ResponseJourney';
 
 interface YoloDetectorTabProps {
   apiBaseUrl: string;
@@ -38,18 +39,58 @@ interface VideoInferenceResult {
   [key: string]: unknown;
 }
 
+type ResultView = 'objects' | 'crash';
+
+const classCounts = (rows: DetectionSummary[] = []) => rows.reduce<Record<string, number>>((counts, row) => {
+  const name = String(row.class || 'object');
+  counts[name] = (counts[name] || 0) + 1;
+  return counts;
+}, {});
+
+const readJsonResponse = async (response: Response): Promise<Record<string, unknown>> => {
+  const contentType = response.headers.get('content-type') || '';
+  const text = await response.text();
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      text.trim()
+        ? `Server returned a non-JSON response (HTTP ${response.status}).`
+        : `Backend returned an empty response (HTTP ${response.status}).`
+    );
+  }
+
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error(`Server returned invalid JSON (HTTP ${response.status}).`);
+  }
+};
+
 export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) => {
   const base = apiBaseUrl.trim().replace(/\/+$/, '');
   const [imageResult, setImageResult] = useState<ImageInferenceResult | null>(null);
   const [videoResult, setVideoResult] = useState<VideoInferenceResult | null>(null);
-  const [workflowResult, setWorkflowResult] = useState<ImageInferenceResult | null>(null);
+  const [imageResultView, setImageResultView] = useState<ResultView>('objects');
+  const [videoResultView, setVideoResultView] = useState<ResultView>('objects');
+  const [uploadedImagePreview, setUploadedImagePreview] = useState<string | null>(null);
+  const [uploadedVideoPreview, setUploadedVideoPreview] = useState<string | null>(null);
   const [loadingTarget, setLoadingTarget] = useState<'image' | 'video' | null>(null);
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
-  const [roboflowLiveEnabled, setRoboflowLiveEnabled] = useState(false);
-  const [roboflowLiveError, setRoboflowLiveError] = useState<string | null>(null);
   const [simulatedLiveEnabled, setSimulatedLiveEnabled] = useState(false);
   const [simulatedLiveError, setSimulatedLiveError] = useState<string | null>(null);
+
+  useEffect(() => () => { if (uploadedVideoPreview) URL.revokeObjectURL(uploadedVideoPreview); }, [uploadedVideoPreview]);
+
+  const previewImageFile = (file?: File) => {
+    if (!file) { setUploadedImagePreview(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => setUploadedImagePreview(typeof reader.result === 'string' ? reader.result : null);
+    reader.readAsDataURL(file);
+  };
+
+  const previewVideoFile = (file?: File) => {
+    setUploadedVideoPreview(file ? URL.createObjectURL(file) : null);
+  };
 
   const handleMultipartUpload = async (
     e: React.FormEvent<HTMLFormElement>,
@@ -65,8 +106,8 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
         method: 'POST',
         body: formData,
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      const body = await readJsonResponse(res);
+      if (!res.ok) throw new Error(String(body.error || `HTTP ${res.status}`));
       if (kind === 'image') setImageResult(body);
       else setVideoResult(body);
     } catch (err) {
@@ -78,45 +119,29 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
     }
   };
 
-  const runRoboflow = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    const form = e.currentTarget.form;
-    if (!form) return;
-    setLoadingTarget('image');
-    try {
-      const res = await fetch(`${base}/model/roboflow-predict`, {
-        method: 'POST', body: new FormData(form),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-      setWorkflowResult(body);
-    } catch (err) {
-      setWorkflowResult({ error: `Roboflow workflow unavailable: ${err instanceof Error ? err.message : String(err)}` });
-    } finally {
-      setLoadingTarget(null);
-    }
-  };
-
-  const runRoboflowVideo = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    const form = e.currentTarget.form;
-    if (!form) return;
-    setLoadingTarget('video');
-    try {
-      const res = await fetch(`${base}/model/roboflow-predict-video`, {
-        method: 'POST', body: new FormData(form),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-      setVideoResult(body);
-    } catch (err) {
-      setVideoResult({ error: `Roboflow WebRTC video failed: ${err instanceof Error ? err.message : String(err)}` });
-    } finally {
-      setLoadingTarget(null);
-    }
-  };
 
   return (
     <div className="rg-scroll h-full overflow-y-auto p-4 lg:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
+        <section className="rg-card rounded-xl p-3">
+          <ResponseJourney
+            demo
+            current={
+              loadingTarget ? 1
+              : typeof imageResult?.error === 'string' || typeof videoResult?.error === 'string' ? -1
+              : imageResult || videoResult ? 2
+              : 0
+            }
+            steps={[
+              {label:"Media received",detail:"No upload or processing started"},
+              {label:"Inference running",detail:"Local or cloud endpoint"},
+              {label:"Result returned",detail:"Object detections only"},
+            ]}
+          />
+        </section>
+        <p className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-200">
+          Detects 6 road-user classes. Not a validated crash classifier.
+        </p>
         <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/10 p-3.5 text-xs text-sky-200">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
           <div>
@@ -158,6 +183,7 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
                   name="image"
                   accept="image/*"
                   required
+                  onChange={(e) => previewImageFile(e.currentTarget.files?.[0])}
                   className="mt-3 text-xs text-slate-400 file:mr-3 file:rounded-md file:border-0 file:bg-sky-500/20 file:px-3 file:py-1 file:text-xs file:text-sky-300"
                 />
               </label>
@@ -170,28 +196,26 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
             >
               {loadingTarget === 'image' ? 'Processing image…' : 'Run YOLOv8 Image Predict'}
             </button>
-            <button type="button" onClick={runRoboflow} disabled={loadingTarget === 'image'}
-              className="mt-2 w-full rounded-lg border border-emerald-500/35 bg-emerald-500/10 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-60">
-              Run published Roboflow image workflow
-            </button>
-
             {loadingTarget === 'image' && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full w-1/3 animate-pulse rounded-full bg-sky-400" /></div>}
             {imageResult && (
               <div className="mt-4 space-y-3">
                 {typeof imageResult.error === 'string' ? <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{imageResult.error}</p> : null}
-                {(imageResult.image || imageResult.annotated_image) && <img src={String(imageResult.image || imageResult.annotated_image)} alt="YOLOv8 annotated detections" className="max-h-[440px] w-full rounded-xl border border-slate-700 bg-[#060a13] object-contain" />}
-                <pre className="tabular-mono max-h-40 overflow-auto rounded-lg border border-slate-800 bg-[#060a13] p-2.5 text-[11px] text-slate-300">
-                  {JSON.stringify({ model: imageResult.model, confidence_threshold: imageResult.confidence_threshold, detections: imageResult.detections, possible_collisions: imageResult.possible_collisions }, null, 2)}
-                </pre>
-              </div>
-            )}
-            {workflowResult && (
-              <div className="mt-4 space-y-3">
-                {typeof workflowResult.error === 'string' ? <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{workflowResult.error}</p> : null}
-                {workflowResult.annotated_image && <img src={workflowResult.annotated_image} alt="Roboflow annotated detections" className="max-h-[440px] w-full rounded-xl border border-emerald-900/60 bg-[#060a13] object-contain" />}
-                <pre className="tabular-mono max-h-40 overflow-auto rounded-lg border border-emerald-900/60 bg-[#060a13] p-2.5 text-[11px] text-emerald-100">
-                  {JSON.stringify({ workflow: workflowResult.workflow, confidence_threshold: workflowResult.confidence_threshold, detections: workflowResult.predictions, possible_collisions: workflowResult.possible_collisions }, null, 2)}
-                </pre>
+                {(imageResult.image || imageResult.annotated_image) && <div className="grid gap-2 sm:grid-cols-2">
+                  {uploadedImagePreview && <figure><figcaption className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">Original frame</figcaption><img src={uploadedImagePreview} alt="Uploaded original image" className="max-h-[360px] w-full rounded-xl border border-slate-700 bg-[#060a13] object-contain" /></figure>}
+                  <figure className={uploadedImagePreview ? '' : 'sm:col-span-2'}><figcaption className="mb-1 text-[10px] uppercase tracking-wide text-sky-300">Labeled output</figcaption><img src={String(imageResult.image || imageResult.annotated_image)} alt="YOLOv8 annotated detections" className="max-h-[360px] w-full rounded-xl border border-sky-900/60 bg-[#060a13] object-contain" /></figure>
+                </div>}
+                {typeof imageResult.error !== 'string' && <div className="space-y-2">
+                  <div className="flex gap-1 rounded-lg border border-slate-800 bg-[#060a13] p-1" role="tablist" aria-label="Image result view">
+                    <button type="button" role="tab" aria-selected={imageResultView === 'objects'} onClick={() => setImageResultView('objects')} className={`rounded-md px-3 py-1.5 text-xs ${imageResultView === 'objects' ? 'bg-sky-500/20 text-sky-200' : 'text-slate-400'}`}>Object detection</button>
+                    <button type="button" role="tab" aria-selected={imageResultView === 'crash'} onClick={() => setImageResultView('crash')} className={`rounded-md px-3 py-1.5 text-xs ${imageResultView === 'crash' ? 'bg-amber-500/15 text-amber-200' : 'text-slate-400'}`}>Crash analysis</button>
+                  </div>
+                  {imageResultView === 'objects' ? <div className="rounded-lg border border-slate-800 bg-[#060a13] p-3 text-xs text-slate-300">
+                    <div className="mb-2 flex flex-wrap justify-between gap-2"><span>Model: <b>{String(imageResult.model || 'YOLOv8 local model')}</b></span><span>Inference: {typeof imageResult.inference_ms === 'number' ? `${imageResult.inference_ms} ms` : 'N/A'}</span></div>
+                    <p className="mb-1 text-slate-400">Class counts: {Object.entries(classCounts(imageResult.detections || imageResult.predictions || [])).map(([name, n]) => `${name} ${n}`).join(' · ') || 'No detections'}</p>
+                    <p className="mb-2 text-[10px] text-[#a9b6c9]">Bounding-box legend: class label · confidence. Values come from the model response.</p>
+                    {(imageResult.image || imageResult.annotated_image) && <a href={String(imageResult.image || imageResult.annotated_image)} download="roadguard-annotated-image.jpg" className="inline-flex rounded-md border border-sky-500/35 px-3 py-1.5 text-sky-200">Download annotated image</a>}
+                  </div> : <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3 text-xs text-amber-100"><b>Heuristic only · needs human review.</b><p className="mt-1">Object detections do not confirm a crash. Any collision cue remains SUSPECTED until a human reviews it.</p>{Array.isArray(imageResult.possible_collisions) && <p className="mt-1">Possible collision cues: {imageResult.possible_collisions.length}</p>}</div>}
+                </div>}
               </div>
             )}
           </form>
@@ -223,6 +247,7 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
                   name="video"
                   accept="video/*"
                   required
+                  onChange={(e) => previewVideoFile(e.currentTarget.files?.[0])}
                   className="mt-3 text-xs text-slate-400 file:mr-3 file:rounded-md file:border-0 file:bg-violet-500/20 file:px-3 file:py-1 file:text-xs file:text-violet-300"
                 />
               </label>
@@ -235,21 +260,39 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
             >
               {loadingTarget === 'video' ? 'Processing video…' : 'Run YOLOv8 Video Predict'}
             </button>
-            <button type="button" onClick={runRoboflowVideo} disabled={loadingTarget === 'video'}
-              className="mt-2 w-full rounded-lg border border-emerald-500/35 bg-emerald-500/10 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-60">
-              Run Roboflow WebRTC Video Workflow
-            </button>
-
             {loadingTarget === 'video' && <div className="mt-3 space-y-1.5" role="status"><div className="h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full w-1/3 animate-pulse rounded-full bg-violet-400" /></div><p className="text-[11px] text-violet-200">Uploading and annotating video frames. Please keep this page open.</p></div>}
             {videoResult && (
               <div className="mt-4 space-y-3">
                 {typeof videoResult.error === 'string' ? <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{videoResult.error}</p> : null}
-                {videoResult.video_url && <video key={videoResult.video_url} controls preload="metadata" src={`${base}${videoResult.video_url}`} className="max-h-[440px] w-full rounded-xl border border-slate-700 bg-[#060a13]" />}
+                {(videoResult.video_url || uploadedVideoPreview) && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {uploadedVideoPreview && (
+                      <figure>
+                        <figcaption className="mb-1 text-[10px] uppercase tracking-wide text-slate-400">Original clip</figcaption>
+                        <video controls preload="metadata" src={uploadedVideoPreview} className="max-h-[360px] w-full rounded-xl border border-slate-700 bg-[#060a13]"></video>
+                      </figure>
+                    )}
+                    {videoResult.video_url && (
+                      <figure className={uploadedVideoPreview ? '' : 'sm:col-span-2'}>
+                        <figcaption className="mb-1 text-[10px] uppercase tracking-wide text-violet-300">Labeled detection output</figcaption>
+                        <video key={videoResult.video_url} controls preload="metadata" src={`${base}${videoResult.video_url}`} className="max-h-[360px] w-full rounded-xl border border-violet-900/60 bg-[#060a13]"></video>
+                      </figure>
+                    )}
+                  </div>
+                )}
+                {videoResult.video_url && <a href={`${base}${videoResult.video_url}`} download className="inline-flex rounded-md border border-emerald-500/35 px-3 py-1.5 text-xs text-emerald-200">Download annotated video</a>}
                 {videoResult.provider && <p className="text-xs font-medium text-emerald-200">Processed with {videoResult.provider}</p>}
-                <p className="text-xs text-slate-300">{videoResult.processed_frames} output frames · {videoResult.inference_frames} inferred frames · model ran every {videoResult.sample_every} frames · {videoResult.detections} detections · confidence ≥ {videoResult.confidence_threshold ?? 0.35}</p>
-                {videoResult.possible_collision_frames !== undefined && <p className="text-xs text-rose-200">{videoResult.possible_collision_frames} sampled frames had overlapping boxes flagged as possible collision (heuristic only).</p>}
-                {videoResult.truncated && <p className="text-xs text-amber-200">Clip reached the 6,000-frame processing limit; output is truncated.</p>}
-                <pre className="tabular-mono max-h-40 overflow-auto rounded-lg border border-slate-800 bg-[#060a13] p-2.5 text-[11px] text-slate-300">{JSON.stringify(videoResult.class_counts, null, 2)}</pre>
+                <div className="flex gap-1 rounded-lg border border-slate-800 bg-[#060a13] p-1" role="tablist" aria-label="Video result view">
+                  <button type="button" role="tab" aria-selected={videoResultView === 'objects'} onClick={() => setVideoResultView('objects')} className={`rounded-md px-3 py-1.5 text-xs ${videoResultView === 'objects' ? 'bg-violet-500/20 text-violet-200' : 'text-slate-400'}`}>Object detection</button>
+                  <button type="button" role="tab" aria-selected={videoResultView === 'crash'} onClick={() => setVideoResultView('crash')} className={`rounded-md px-3 py-1.5 text-xs ${videoResultView === 'crash' ? 'bg-amber-500/15 text-amber-200' : 'text-slate-400'}`}>Crash analysis</button>
+                </div>
+                {videoResultView === 'objects' ? <div className="rounded-lg border border-slate-800 bg-[#060a13] p-3 text-xs text-slate-300">
+                  <div className="mb-2 flex flex-wrap justify-between gap-2"><span>Model: {String(videoResult.model || videoResult.provider || 'N/A')}</span><span>Processing: {typeof videoResult.processing_ms === 'number' ? `${videoResult.processing_ms} ms` : 'N/A'}</span></div>
+                  <p>{videoResult.processed_frames ?? 'N/A'} output frames · {videoResult.inference_frames ?? 'N/A'} inferred frames · one inference every {videoResult.sample_every ?? 'N/A'} frames · {videoResult.detections ?? 0} detections</p>
+                  <p className="mt-1 text-slate-400">Class counts: {Object.entries(videoResult.class_counts || {}).map(([name, n]) => `${name} ${n}`).join(' · ') || 'No detections'}</p>
+                  <p className="mt-1 text-[10px] text-[#a9b6c9]">Box labels show class and model confidence on inferred frames.</p>
+                  {videoResult.truncated && <p className="mt-2 text-amber-200">Clip reached the 6,000-frame processing limit; output is truncated.</p>}
+                </div> : <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-3 text-xs text-amber-100"><b>Heuristic only · needs human review.</b><p className="mt-1">{videoResult.possible_collision_frames ? `Possible collision cues appeared in ${videoResult.possible_collision_frames} sampled frames. Status remains SUSPECTED; this is not a confirmed crash.` : 'No temporal collision cue was reported. Object detections do not confirm a crash.'}</p></div>}
               </div>
             )}
           </form>
@@ -307,27 +350,6 @@ export const YoloDetectorTab: React.FC<YoloDetectorTabProps> = ({ apiBaseUrl }) 
           {simulatedLiveEnabled && <img key={`${base}/model/simulated-live`} src={`${base}/model/simulated-live`} alt="Simulated replay with YOLOv8 annotations" onError={() => { setSimulatedLiveError('Simulated feed unavailable. Check Flask output and confirm that a corridor video file is present.'); setSimulatedLiveEnabled(false); }} className="mt-4 max-h-[520px] w-full rounded-xl border border-amber-500/30 bg-[#060a13] object-contain" />}
         </section>
 
-        <section className="rg-card rounded-2xl p-5">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <Camera className="h-4 w-4 text-emerald-400" />
-            <span>Roboflow WebRTC webcam</span>
-            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-200">CLOUD · OPTIONAL SDK</span>
-          </div>
-          <p className="mb-4 text-xs text-slate-400">Streams webcam frames to the saved Roboflow workflow. Requires <code>ROBOFLOW_API_KEY</code> and the Python WebRTC extras installed in the Flask virtual environment.</p>
-          {!roboflowLiveEnabled ? (
-            <button type="button" onClick={() => { setRoboflowLiveError(null); setRoboflowLiveEnabled(true); }}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
-              <Camera className="h-4 w-4" /> Start Roboflow webcam inference
-            </button>
-          ) : (
-            <button type="button" onClick={() => { setRoboflowLiveEnabled(false); setRoboflowLiveError(null); }}
-              className="inline-flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/20">
-              <Square className="h-3.5 w-3.5" /> Stop Roboflow stream
-            </button>
-          )}
-          {roboflowLiveError && <p role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{roboflowLiveError}</p>}
-          {roboflowLiveEnabled && <img key={`${base}/model/roboflow-live`} src={`${base}/model/roboflow-live`} alt="Live webcam frames annotated by Roboflow" onError={() => { setRoboflowLiveError('Roboflow stream did not start. Check Flask output, the API key, the optional WebRTC dependencies, and webcam availability.'); setRoboflowLiveEnabled(false); }} className="mt-4 max-h-[520px] w-full rounded-xl border border-slate-700 bg-[#060a13] object-contain" />}
-        </section>
       </div>
     </div>
   );

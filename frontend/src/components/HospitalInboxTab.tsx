@@ -6,6 +6,8 @@ import {
   VULNERABLE_ROAD_USER_CHECKLIST,
 } from '../data/mockData';
 import { fmtNum, haversineMeters } from '../utils/geoOsrm';
+import HospitalResponseAnimation, { HState } from './animations/HospitalResponseAnimation';
+import { normalizeHospitalReplyState } from '../utils/hospitalState';
 
 interface HospitalInboxTabProps {
   hospitals: HospitalRecord[];
@@ -48,7 +50,7 @@ export const HospitalInboxTab: React.FC<HospitalInboxTabProps> = ({
           : null);
       return {
         hospital: h,
-        status: incState?.status ?? 'STANDBY',
+        status: incState ? normalizeHospitalReplyState(incState.status) : 'STAND_DOWN',
         roadKm: incState?.roadDistKm ?? null,
         estKm,
       };
@@ -102,7 +104,7 @@ export const HospitalInboxTab: React.FC<HospitalInboxTabProps> = ({
                   {checked ? (
                     <CheckSquare className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                   ) : (
-                    <Square className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
+                    <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#a9b6c9]" />
                   )}
                   <span>{item}</span>
                 </button>
@@ -113,6 +115,15 @@ export const HospitalInboxTab: React.FC<HospitalInboxTabProps> = ({
 
         {/* Hospital Directory & Dispatch Table */}
         <section className="rg-card rounded-2xl p-4 lg:col-span-2">
+          <div className="mb-4">
+            <HospitalResponseAnimation
+              demo
+              items={rows.slice(0, 8).map(({ hospital, status }) => {
+                const state: HState = status as HState;
+                return { name: hospital.name, state, tier: 'Hospital response' };
+              })}
+            />
+          </div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-100">

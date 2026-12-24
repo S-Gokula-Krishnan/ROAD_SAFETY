@@ -1,0 +1,63 @@
+/* ResQBridge aurora background. Behind everything, never captures clicks. */
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 0%,#0a1230 0%,#050914 55%,#03060d 100%)}
+.aurora *{pointer-events:none}
+
+/* 1. Aurora ribbons */
+.aurora__ribbon{position:absolute;left:-20%;width:140%;height:55%;filter:blur(56px);opacity:.75;mix-blend-mode:screen;will-change:transform}
+.aurora__ribbon--1{top:-8%;background:linear-gradient(100deg,transparent 5%,#2563eb 25%,#06b6d4 45%,#0d9488 62%,transparent 85%);animation:au-wave1 22s ease-in-out infinite alternate}
+.aurora__ribbon--2{top:18%;height:45%;background:linear-gradient(80deg,transparent 8%,#7c3aed 28%,#9333ea 50%,#c026d3 68%,transparent 90%);opacity:.55;animation:au-wave2 30s ease-in-out infinite alternate}
+.aurora__ribbon--3{bottom:-12%;height:50%;background:linear-gradient(110deg,transparent 10%,#0d9488 30%,#06b6d4 52%,#4338ca 74%,transparent 92%);opacity:.5;animation:au-wave3 26s ease-in-out infinite alternate}
+@keyframes au-wave1{0%{transform:translate3d(-6%,0,0) skewY(-6deg) scaleY(1)}100%{transform:translate3d(8%,6%,0) skewY(5deg) scaleY(1.25)}}
+@keyframes au-wave2{0%{transform:translate3d(8%,0,0) skewY(7deg) scaleY(1.1)}100%{transform:translate3d(-8%,-5%,0) skewY(-5deg) scaleY(.9)}}
+@keyframes au-wave3{0%{transform:translate3d(-5%,4%,0) skewY(4deg)}100%{transform:translate3d(7%,-4%,0) skewY(-6deg) scaleY(1.2)}}
+
+/* 2. Floating colour orbs */
+.aurora__orb{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;will-change:transform}
+.aurora__orb--a{width:min(46vw,640px);height:min(46vw,640px);left:-10vw;top:10vh;background:radial-gradient(circle,rgba(37,99,235,.7),transparent 68%);animation:au-float-a 34s ease-in-out infinite alternate}
+.aurora__orb--b{width:min(38vw,560px);height:min(38vw,560px);right:-8vw;top:-6vh;background:radial-gradient(circle,rgba(124,58,237,.68),transparent 68%);animation:au-float-b 40s ease-in-out infinite alternate}
+.aurora__orb--c{width:min(34vw,520px);height:min(34vw,520px);right:10vw;bottom:-12vh;background:radial-gradient(circle,rgba(6,182,212,.52),transparent 68%);animation:au-float-c 36s ease-in-out infinite alternate}
+.aurora__orb--d{width:min(22vw,340px);height:min(22vw,340px);left:30vw;bottom:8vh;background:radial-gradient(circle,rgba(192,38,211,.42),transparent 68%);animation:au-float-a 44s ease-in-out infinite alternate-reverse}
+@keyframes au-float-a{to{transform:translate3d(12vw,-9vh,0) scale(1.18)}}
+@keyframes au-float-b{to{transform:translate3d(-14vw,12vh,0) scale(.86)}}
+@keyframes au-float-c{to{transform:translate3d(-10vw,-14vh,0) scale(1.12)}}
+
+/* 3. Technical grid with a soft spotlight */
+.aurora__grid{position:absolute;inset:0;opacity:.9;
+  background-image:linear-gradient(rgba(125,170,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(125,170,255,.07) 1px,transparent 1px);
+  background-size:56px 56px;
+  -webkit-mask-image:radial-gradient(75% 70% at 50% 35%,#000 20%,transparent 78%);mask-image:radial-gradient(75% 70% at 50% 35%,#000 20%,transparent 78%);
+  animation:au-grid 60s linear infinite}
+@keyframes au-grid{to{background-position:56px 56px,56px 56px}}
+
+/* 4. Particles (small, slow, low opacity) */
+.aurora__dot{position:absolute;left:var(--x);top:100%;width:var(--s);height:var(--s);border-radius:50%;
+  background:var(--c);box-shadow:0 0 10px var(--c);opacity:0;animation:au-rise var(--d) linear var(--delay) infinite;will-change:transform,opacity}
+@keyframes au-rise{0%{transform:translate3d(0,0,0);opacity:0}10%{opacity:.8}90%{opacity:.5}100%{transform:translate3d(var(--dx),-110vh,0);opacity:0}}
+
+/* 5. Vignette keeps edges calm so content stays readable */
+.aurora__vignette{position:absolute;inset:0;background:radial-gradient(85% 75% at 50% 45%,rgba(3,6,13,.15) 35%,rgba(3,6,13,.7) 100%)}
+
+/* Cards: glass over the aurora */
+.glass{background:linear-gradient(160deg,rgba(16,26,50,.90),rgba(7,12,24,.94));
+  border:1px solid transparent;border-radius:16px;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);
+  box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);
+  background-clip:padding-box;position:relative}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(140deg,rgba(6,182,212,.55),rgba(124,58,237,.35) 45%,rgba(148,163,184,.12) 70%,rgba(6,182,212,.3));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.glass--hot::before{background:linear-gradient(140deg,#38bdf8,#a78bfa,#38bdf8)}
+
+/* Page content must sit above */
+.app-shell{position:relative;z-index:1}
+
+/* Sidebar active item */
+.nav-item{transition:background .25s,transform .25s}
+.nav-item:hover{background:rgba(56,189,248,.08);transform:translateX(2px)}
+.nav-item.is-active{background:linear-gradient(90deg,rgba(6,182,212,.22),rgba(124,58,237,.14));box-shadow:inset 3px 0 0 #22d3ee}
+
+@media (prefers-reduced-motion:reduce){
+  .aurora *{animation:none!important}
+  .aurora__dot{display:none}
+}
+@media (max-width:600px){.aurora__orb{filter:blur(50px)}.aurora__dot:nth-child(n+13){display:none}}

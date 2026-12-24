@@ -14,16 +14,43 @@
   --rg-system: #a78bfa;
 }
 
+* { scrollbar-width: thin; scrollbar-color: rgba(125, 150, 180, .35) transparent; }
+body { color: #edf4fc; }
+#root { isolation: isolate; }
+.rg-app{position:relative;z-index:1}
+.rg-card,.rg-panel{background:rgba(13,21,38,.82)!important;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+.rg-card{border-radius:16px}
+button, input, select { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
 html,
 body,
 #root {
-  height: 100vh;
-  width: 100vw;
+  height: 100%;
+  min-height: 100%;
+  width: 100%;
+  max-width: none;
   margin: 0;
   padding: 0;
   overflow: hidden;
   background-color: var(--rg-canvas);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+.app-shell,
+.app-shell > main,
+.app-main {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+h1, h2, h3,
+.rg-card h1, .rg-card h2, .rg-card h3 {
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 }
 
 .tabular-mono {
@@ -43,6 +70,17 @@ body,
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--rg-border);
+}
+
+.rg-card { box-shadow: 0 12px 34px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255,255,255,.025); }
+.rg-card h1, .rg-card h2, .rg-card h3 { letter-spacing: -.025em; }
+.rg-panel { box-shadow: 0 8px 26px rgba(0,0,0,.18); }
+
+@media (max-width: 640px) {
+  html, body, #root { height: 100%; min-height: 100%; width: 100%; overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
 /* Custom sleek command-room scrollbars */
@@ -69,6 +107,12 @@ body,
 .leaflet-container {
   background: #060a13 !important;
   font-family: 'Inter', system-ui, sans-serif !important;
+}
+
+.leaflet-container,
+.leaflet-container .leaflet-map-pane {
+  width: 100%;
+  height: 100%;
 }
 
 /* Tactical popups */

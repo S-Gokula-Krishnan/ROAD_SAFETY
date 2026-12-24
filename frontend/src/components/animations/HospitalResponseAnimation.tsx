@@ -1,0 +1,6 @@
+import "./animations.css";
+export type HState="SENT"|"ACCEPTED"|"BUSY"|"NEED_INFO"|"NO_RESPONSE"|"STAND_DOWN";
+export default function HospitalResponseAnimation({items,demo=false}:{items:{name:string;state:HState;tier?:string}[];demo?:boolean}){
+ const meta={SENT:{c:"#94a3b8",t:"Waiting for reply",g:"…"},ACCEPTED:{c:"#10b981",t:"Accepted",g:"✓"},BUSY:{c:"#f59e0b",t:"Busy",g:"!"},NEED_INFO:{c:"#38bdf8",t:"Needs information",g:"?"},NO_RESPONSE:{c:"#ef4444",t:"No response, escalated",g:"×"},STAND_DOWN:{c:"#64748b",t:"Stand down",g:"—"}} as const;
+ return <div>{demo&&<span className="rg-badge">DEMO. SIMULATED REPLIES</span>}<ul style={{listStyle:"none",margin:"8px 0 0",padding:0,display:"grid",gap:8}}>{items.map(h=>{const m=meta[h.state];return <li key={h.name} className="rg-slide-in" style={{display:"flex",alignItems:"center",gap:10,border:`1px solid ${m.c}`,borderRadius:12,padding:"8px 12px",background:"rgba(8,13,26,.6)"}}><span aria-hidden style={{width:28,height:28,borderRadius:"50%",display:"grid",placeItems:"center",border:`2px solid ${m.c}`,color:m.c,fontWeight:700}}>{m.g}</span><span style={{flex:1,minWidth:0}}>{h.name}{h.tier&&<span style={{color:"#a9b6c9",fontSize:12}}> · {h.tier}</span>}</span><span style={{color:m.c,fontSize:13}}>{m.t}</span></li>})}</ul></div>
+}

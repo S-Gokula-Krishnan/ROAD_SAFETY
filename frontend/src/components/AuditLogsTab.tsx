@@ -1,14 +1,23 @@
 import React from 'react';
 import { GitCompareArrows, Terminal } from 'lucide-react';
-import { AuditComparisonRow, TimelineLogEntry } from '../types';
+import { AuditComparisonRow, HospitalRecord, TimelineLogEntry } from '../types';
 import { fmtNum } from '../utils/geoOsrm';
 
 interface AuditLogsTabProps {
   comparisons: AuditComparisonRow[];
   logs: TimelineLogEntry[];
+  hospitals: HospitalRecord[];
 }
 
-export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ comparisons, logs }) => {
+export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ comparisons, logs, hospitals }) => {
+  const hospitalName = (id: string) => hospitals.find((hospital) => hospital.id === id)?.name
+    || `Hospital (OSM id ${id})`;
+  const readableLog = (message: string) => message.replace(/(?:OSM-node-|node\/)?([0-9]{6,})(?![0-9])/gi, (raw, id) =>
+    hospitals.find((hospital) => hospital.id === raw || hospital.id.endsWith(id))?.name
+      || `Hospital (OSM id ${id})`
+  ).replace(/\b(?:H-[A-Z0-9]+)\b/g, (raw) =>
+    hospitals.find((hospital) => hospital.id === raw)?.name || raw
+  );
   return (
     <div className="rg-scroll h-full overflow-y-auto p-4 lg:p-6">
       <div className="mx-auto max-w-7xl space-y-5">
@@ -50,10 +59,10 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ comparisons, logs })
                         {row.incidentId}
                       </td>
                       <td className="tabular-mono py-2.5 pr-3 text-slate-300">
-                        {row.nearestHaversineId} ({fmtNum(row.nearestHaversineKm, 2)} km)
+                        {hospitalName(row.nearestHaversineId)} ({fmtNum(row.nearestHaversineKm, 2)} km)
                       </td>
                       <td className="tabular-mono py-2.5 pr-3 text-sky-300 font-medium">
-                        {row.fastestRoadId}
+                        {hospitalName(row.fastestRoadId)}
                       </td>
                       <td className="py-2.5 pr-3">
                         <span
@@ -102,9 +111,9 @@ export const AuditLogsTab: React.FC<AuditLogsTabProps> = ({ comparisons, logs })
                   : 'text-sky-300';
               return (
                 <div key={entry.id} className="flex gap-2.5 leading-relaxed">
-                  <span className="shrink-0 text-slate-500">[{entry.timestamp}]</span>
+                  <span className="shrink-0 text-[#a9b6c9]">[{entry.timestamp}]</span>
                   <span className={`shrink-0 font-bold ${color}`}>{entry.level}</span>
-                  <span className="text-slate-200">{entry.message}</span>
+                  <span className="text-slate-200">{readableLog(entry.message)}</span>
                 </div>
               );
             })}

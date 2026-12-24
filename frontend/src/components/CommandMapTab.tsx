@@ -24,15 +24,16 @@ import {
   Incident,
   SeverityLevel,
 } from '../types';
-import { CAMERAS } from '../data/mockData';
 import { fmtNum, getPolylineMidpoint } from '../utils/geoOsrm';
 
 interface CommandMapTabProps {
   incidents: Incident[];
+  compactMode?: boolean;
   selectedIncidentId: string | null;
   onSelectIncident: (id: string) => void;
   ambulances: AmbulanceUnit[];
   hospitals: HospitalRecord[];
+  cameras: CameraPreset[];
   selectedCamera: CameraPreset['id'];
   onChangeCamera: (id: CameraPreset['id']) => void;
   selectedSeverity: SeverityLevel;
@@ -75,12 +76,28 @@ function escapeHtml(value: unknown): string {
   })[char] || char);
 }
 
+function motionPath(points: [number, number][], samples = 44): [number, number][] {
+  if (points.length <= 1) return points;
+  const result: [number, number][] = [];
+  for (let step = 0; step <= samples; step += 1) {
+    const position = (step / samples) * (points.length - 1);
+    const index = Math.min(points.length - 2, Math.floor(position));
+    const fraction = position - index;
+    const a = points[index];
+    const b = points[index + 1];
+    result.push([a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction]);
+  }
+  return result;
+}
+
 export const CommandMapTab: React.FC<CommandMapTabProps> = ({
   incidents,
+  compactMode = false,
   selectedIncidentId,
   onSelectIncident,
   ambulances,
   hospitals,
+  cameras,
   selectedCamera,
   onChangeCamera,
   selectedSeverity,
@@ -100,6 +117,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
   const [showAllHospitals, setShowAllHospitals] = useState(false); // OFF by default
   const [darkMap, setDarkMap] = useState(true);
   const [motionPlaying, setMotionPlaying] = useState(false);
+  const [motionPhase, setMotionPhase] = useState('Idle');
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -115,6 +133,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
   // Stop simulated motion when switching incident
   useEffect(() => {
     setMotionPlaying(false);
+    setMotionPhase('Idle');
   }, [selectedIncident?.id]);
 
   // Initialize Leaflet 1.9.4 map once
@@ -139,7 +158,14 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
     allHospitalsLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    resizeObserver.observe(mapContainerRef.current);
+    window.setTimeout(() => map.invalidateSize(), 50);
+
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -193,7 +219,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
       const isAssigned = selectedIncident?.assignedAmbulanceId === amb.id;
       const icon = L.divIcon({
         className: '',
-        html: buildAmbulanceSvg(isAssigned ? '#38bdf8' : '#64748b'),
+        html: buildAmbulanceSvg(isAssigned ? '#38bdf8' : '#94a3b8'),
         iconSize: [30, 30],
         iconAnchor: [15, 15],
       });
@@ -205,7 +231,29 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
         .addTo(group);
     });
 
-    if (!selectedIncident) return;
+    cameras.forEach((camera) => {
+      L.circleMarker([camera.lat, camera.lon], {
+        radius: 6,
+        color: '#7f1d1d',
+        weight: 2,
+        fillColor: '#ef4444',
+        fillOpacity: 0.95,
+      })
+        .bindPopup(
+          `<div class="text-xs"><strong>${escapeHtml(camera.label)}</strong><br/>${fmtNum(camera.lat, 5)}, ${fmtNum(camera.lon, 5)}<br/><span class="text-amber-300">Simulated origin · no live CCTV</span><br/><span>${camera.roadSnapped ? `Nearest-road snap ${fmtNum(camera.snapDistanceM, 0)} m` : 'Approximate point · road snap unavailable'}</span></div>`,
+          { className: 'rg-popup' }
+        )
+        .addTo(group);
+    });
+
+    if (!selectedIncident) {
+      if (cameras.length > 1) {
+        mapRef.current?.fitBounds(L.latLngBounds(cameras.map((camera) => [camera.lat, camera.lon])), {
+          padding: [44, 44], maxZoom: 11,
+        });
+      }
+      return;
+    }
 
     // 150m Match Ring
     if (showMatchRing) {
@@ -339,7 +387,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
 
     fitActiveBounds();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIncident, showRouteA, showRouteB, showMatchRing, ambulances, hospitals]);
+  }, [selectedIncident, showRouteA, showRouteB, showMatchRing, ambulances, hospitals, cameras]);
 
   // "All Hospitals" optional overlay (OFF by default)
   useEffect(() => {
@@ -365,7 +413,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
     });
   }, [showAllHospitals, hospitals, selectedIncident?.targetHospitalId]);
 
-  // Subtle Preview Dispatch Motion along Route A polyline (clearly labeled SIMULATED)
+  // Show the full simulated transport: ambulance -> crash -> accepted hospital.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -375,30 +423,64 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
         motionMarkerRef.current.remove();
         motionMarkerRef.current = null;
       }
+      setMotionPhase((phase) => phase === 'Arrived' || phase === 'At scene' ? phase : 'Idle');
       return;
     }
 
-    const pts = selectedIncident.routeA.coordinates;
-    let idx = 0;
-    const marker = L.marker(pts[0], {
+    const routeA = motionPath(selectedIncident.routeA.coordinates);
+    const targetState = selectedIncident.hospitals.find(
+      (hospital) => hospital.hospitalId === selectedIncident.targetHospitalId
+    )?.status;
+    const accepted = ['ACCEPTED', 'PREPARING', 'READY'].includes(targetState || '');
+    const routeB = accepted && selectedIncident.routeB?.coordinates.length
+      ? motionPath(selectedIncident.routeB.coordinates)
+      : null;
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const marker = L.marker(routeA[0], {
       zIndexOffset: 900,
       icon: L.divIcon({
         className: '',
         html: `<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%)">
           ${buildAmbulanceSvg('#a78bfa')}
-          <span style="margin-top:2px;background:#0c1321;border:1px solid #a78bfa;color:#ddd6fe;font-size:9px;padding:1px 5px;border-radius:9999px;font-family:JetBrains Mono,monospace;">SIMULATED</span>
+          <span id="rg-motion-phase" style="margin-top:2px;background:#0c1321;border:1px solid #a78bfa;color:#ddd6fe;font-size:9px;padding:1px 5px;border-radius:9999px;font-family:JetBrains Mono,monospace;">SIMULATED</span>
         </div>`,
       }),
     }).addTo(map);
     motionMarkerRef.current = marker;
 
-    const timer = setInterval(() => {
-      idx = (idx + 1) % pts.length;
-      marker.setLatLng(pts[idx]);
-    }, 110);
+    const animate = (points: [number, number][], phase: string, complete: () => void) => {
+      let index = 0;
+      setMotionPhase(phase);
+      const tick = () => {
+        if (cancelled) return;
+        marker.setLatLng(points[index]);
+        const phaseTag = marker.getElement()?.querySelector('#rg-motion-phase');
+        if (phaseTag) phaseTag.textContent = `SIMULATED · ${phase}`;
+        if (index >= points.length - 1) {
+          complete();
+          return;
+        }
+        index += 1;
+        timeout = setTimeout(tick, 85);
+      };
+      tick();
+    };
+    animate(routeA, 'En route to crash', () => {
+      setMotionPhase('At scene');
+      if (!routeB) {
+        setMotionPlaying(false);
+        return;
+      }
+      timeout = setTimeout(() => animate(routeB, 'Transporting', () => {
+        setMotionPhase('Arrived');
+        setMotionPlaying(false);
+      }), 700);
+    });
 
     return () => {
-      clearInterval(timer);
+      cancelled = true;
+      if (timeout) clearTimeout(timeout);
       marker.remove();
       motionMarkerRef.current = null;
     };
@@ -410,9 +492,9 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
   }, [selectedIncident]);
 
   return (
-    <div className="relative flex h-full w-full overflow-hidden">
+    <div className={`relative flex h-full w-full overflow-hidden ${compactMode ? 'rounded-xl' : ''}`}>
       {/* Mobile toggle button when sidebar collapsed */}
-      {!sidebarOpen && (
+      {!compactMode && !sidebarOpen && (
         <button
           onClick={() => setSidebarOpen(true)}
           className="rg-panel absolute left-3 top-3 z-[450] flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium text-slate-200 shadow-xl"
@@ -423,7 +505,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
       )}
 
       {/* LEFT SIDEBAR (385px desktop, drawer on mobile) */}
-      <aside
+      {!compactMode && <aside
         className={`rg-panel rg-scroll z-[440] flex h-full shrink-0 flex-col border-r transition-all duration-200 ${
           sidebarOpen
             ? 'w-full sm:w-[385px] absolute sm:relative inset-y-0 left-0'
@@ -452,7 +534,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
               onChange={(e) => onChangeCamera(e.target.value as CameraPreset['id'])}
               className="w-full rounded-lg border border-slate-700/60 bg-[#060a13] px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-400"
             >
-              {CAMERAS.map((cam) => (
+              {cameras.map((cam) => (
                 <option key={cam.id} value={cam.id}>
                   {cam.label}
                 </option>
@@ -501,7 +583,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
         <div className="rg-scroll flex-1 space-y-2.5 overflow-y-auto p-3">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             <span>Active Incidents ({incidents.length})</span>
-            <span className="text-[10px] font-normal text-slate-500">Select to inspect</span>
+            <span className="text-[10px] font-normal text-[#a9b6c9]">Select to inspect</span>
           </div>
 
           {incidents.length === 0 && (
@@ -607,11 +689,19 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
                           </>
                         ) : (
                           <>
-                            <Play className="h-2.5 w-2.5" /> Preview Dispatch Motion
+                            <Play className="h-2.5 w-2.5" /> Preview Full Dispatch
                           </>
                         )}
                       </button>
                     </div>
+                    {motionPhase !== 'Idle' && (
+                      <div className="text-[10px] text-violet-200" aria-live="polite">
+                        Dispatch phase: <span className="font-semibold">{motionPhase}</span>
+                        {!['ACCEPTED', 'PREPARING', 'READY'].includes(
+                          inc.hospitals.find((hospital) => hospital.hospitalId === inc.targetHospitalId)?.status || ''
+                        ) && motionPhase === 'At scene' ? ' · waiting for hospital acceptance' : ''}
+                      </div>
+                    )}
 
                     <div className="space-y-1.5">
                       {topFourHospitals.map((hs) => {
@@ -700,7 +790,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
             );
           })}
         </div>
-      </aside>
+      </aside>}
 
       {/* RIGHT MAP STAGE */}
       <main className="relative flex-1 h-full bg-[#060a13]">
@@ -710,7 +800,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
         <div className="pointer-events-none absolute left-3 right-14 top-3 z-[400] flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setShowRouteA((v) => !v)}
-            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition ${
+            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
               showRouteA
                 ? 'border-sky-400/50 bg-sky-500/20 text-sky-200'
                 : 'border-slate-700/60 bg-[#0c1321]/85 text-slate-400'
@@ -720,7 +810,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
           </button>
           <button
             onClick={() => setShowRouteB((v) => !v)}
-            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition ${
+            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
               showRouteB
                 ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
                 : 'border-slate-700/60 bg-[#0c1321]/85 text-slate-400'
@@ -730,7 +820,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
           </button>
           <button
             onClick={() => setShowMatchRing((v) => !v)}
-            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition ${
+            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
               showMatchRing
                 ? 'border-red-400/50 bg-red-500/20 text-red-200'
                 : 'border-slate-700/60 bg-[#0c1321]/85 text-slate-400'
@@ -740,7 +830,7 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
           </button>
           <button
             onClick={() => setShowAllHospitals((v) => !v)}
-            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition ${
+            className={`pointer-events-auto rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
               showAllHospitals
                 ? 'border-amber-400/50 bg-amber-500/20 text-amber-200'
                 : 'border-slate-700/60 bg-[#0c1321]/85 text-slate-400'
@@ -750,14 +840,14 @@ export const CommandMapTab: React.FC<CommandMapTabProps> = ({
           </button>
           <button
             onClick={fitActiveBounds}
-            className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-[#0c1321]/85 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md hover:border-sky-400/50"
+            className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-[#0c1321]/85 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-sky-400/50"
           >
             <Crosshair className="h-3 w-3 text-sky-400" />
             <span>Fit Route</span>
           </button>
           <button
             onClick={() => setDarkMap((v) => !v)}
-            className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-[#0c1321]/85 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md hover:border-slate-500"
+            className="pointer-events-auto flex items-center gap-1 rounded-full border border-slate-700/60 bg-[#0c1321]/85 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-slate-500"
           >
             {darkMap ? (
               <>

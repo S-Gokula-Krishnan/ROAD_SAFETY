@@ -1,4 +1,4 @@
-export type TabId = 'map' | 'inbox' | 'detector' | 'audit';
+export type TabId = 'overview' | 'map' | 'incidents' | 'coverage' | 'sensors' | 'detector' | 'inbox' | 'fleet' | 'audit' | 'settings';
 
 export type ConnectionMode = 'FLASK LIVE' | 'PREVIEW MODE' | 'STANDALONE PREVIEW';
 
@@ -14,7 +14,9 @@ export type HospitalDispatchStatus =
   | 'ACCEPTED'
   | 'PREPARING'
   | 'READY'
-  | 'BUSY';
+  | 'BUSY'
+  | 'STAND_DOWN'
+  | 'NO_RESPONSE';
 
 export interface CameraPreset {
   id: string;
@@ -22,6 +24,10 @@ export interface CameraPreset {
   lat: number;
   lon: number;
   defaultVehicles: string;
+  simulated?: boolean;
+  coordinatesApproximate?: boolean;
+  roadSnapped?: boolean;
+  snapDistanceM?: number | null;
 }
 
 export interface AmbulanceUnit {

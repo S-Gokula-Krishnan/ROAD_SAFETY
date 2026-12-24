@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Menu } from 'lucide-react';
 import {
   AuditComparisonRow,
   CameraPreset,
@@ -30,15 +31,27 @@ import { HospitalInboxTab } from './components/HospitalInboxTab';
 import { YoloDetectorTab } from './components/YoloDetectorTab';
 import { AuditLogsTab } from './components/AuditLogsTab';
 import { CitizenModal } from './components/CitizenModal';
+import { OperationsViews } from './components/OperationsViews';
+import AnimatedAuroraBackground from './components/animations/AnimatedAuroraBackground';
+import { BRAND } from './brand';
+import { normalizeIncidentHospitalStates } from './utils/hospitalState';
+
+const formatIncidentId = (raw: string, sequence = 29687): string => {
+  if (/^INC-[A-Z0-9]{6}$/i.test(raw)) return `INC-${raw.slice(4).toUpperCase()}`;
+  const numeric = Number(raw.match(/\d+/)?.[0] || sequence);
+  return `INC-${String(Number.isFinite(numeric) ? Math.max(sequence, numeric) : sequence).padStart(6, '0')}`;
+};
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabId>('map');
+  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [apiBaseUrl, setApiBaseUrl] = useState('');
   const [connectionMode, setConnectionMode] =
     useState<ConnectionMode>('PREVIEW MODE');
 
   const [hospitals, setHospitals] = useState<HospitalRecord[]>(FALLBACK_HOSPITALS);
   const [ambulances, setAmbulances] = useState(SEEDED_AMBULANCES);
+  const [cameras, setCameras] = useState<CameraPreset[]>(CAMERAS);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
 
@@ -57,7 +70,7 @@ export const App: React.FC = () => {
       timestamp: new Date().toLocaleTimeString(),
       level: 'SYSTEM',
       message:
-        'RoadGuard Tactical Command initialized. Ready for simulation or Flask telemetry.',
+        `${BRAND.name} tactical command initialized. Ready for simulation or Flask telemetry.`,
     },
   ]);
 
@@ -69,6 +82,30 @@ export const App: React.FC = () => {
   } | null>(null);
 
   const incidentSeqRef = useRef(1);
+
+  useEffect(() => {
+    setIncidents((previous) => {
+      let changed = false;
+      const next = previous.map((incident) => {
+        const normalized = normalizeIncidentHospitalStates(
+          incident.hospitals,
+          incident.targetHospitalId
+        );
+        const acceptedCount = normalized.filter((hospital) =>
+          ['ACCEPTED', 'PREPARING', 'READY'].includes(hospital.status)
+        ).length;
+        console.assert(
+          acceptedCount <= 1,
+          `Hospital state invariant failed for ${incident.id}: ${acceptedCount} accepted hospitals`
+        );
+        const nextJson = JSON.stringify(normalized);
+        if (nextJson === JSON.stringify(incident.hospitals)) return incident;
+        changed = true;
+        return { ...incident, hospitals: normalized };
+      });
+      return changed ? next : previous;
+    });
+  }, [incidents]);
 
   const appendLog = useCallback(
     (level: TimelineLogEntry['level'], message: string) => {
@@ -91,8 +128,9 @@ export const App: React.FC = () => {
         setConnectionMode('FLASK LIVE');
         if (res.hospitals) setHospitals(res.hospitals);
         if (res.ambulances) setAmbulances(res.ambulances);
+        if (res.cameras) setCameras(res.cameras);
         if (res.incidents) {
-          const withRoutes = await Promise.all(res.incidents.map(async (incident) => {
+          const withRoutes = await Promise.all(res.incidents.map(async (incident, index) => {
             const routeData = await getFlaskIncidentRoute(baseUrl, incident.id);
             if (!routeData) return incident;
             const normalizeRoute = (leg: any) => leg && Array.isArray(leg.coordinates) ? {
@@ -106,6 +144,7 @@ export const App: React.FC = () => {
             } : null;
             return {
               ...incident,
+              id: formatIncidentId(incident.id, 29687 + index),
               assignedAmbulanceId: routeData.ambulance?.id || incident.assignedAmbulanceId,
               routeA: normalizeRoute(routeData.leg_a),
               routeB: normalizeRoute(routeData.leg_b),
@@ -155,6 +194,9 @@ export const App: React.FC = () => {
       for (let i = 0; i < Math.min(initialSentCount, rankedHospitals.length); i++) {
         rankedHospitals[i].status = 'SENT';
       }
+      for (let i = initialSentCount; i < rankedHospitals.length; i++) {
+        rankedHospitals[i].status = 'STAND_DOWN';
+      }
 
       // 2. Shortlist top 3 available ambulances by Haversine, evaluate via OSRM
       const availAmbs = ambulances
@@ -200,7 +242,7 @@ export const App: React.FC = () => {
         setComparisons((prev) => [
           {
             id: `${incidentId}-${Date.now()}`,
-            incidentId,
+            incidentId: formatIncidentId(incidentId),
             timestamp: new Date().toLocaleTimeString(),
             nearestHaversineId: nearestHaversine.amb.id,
             nearestHaversineKm: nearestHaversine.straightKm,
@@ -261,7 +303,11 @@ export const App: React.FC = () => {
               ? `${match.notes ? `${match.notes} | ` : ''}${params.notes}`
               : match.notes,
             hospitals: match.hospitals.map((h, idx) =>
-              idx < 2 && h.status === 'STANDBY' ? { ...h, status: 'SENT' } : h
+              h.status === 'BUSY' || h.status === 'NO_RESPONSE'
+                ? h
+                : idx < 2 && h.status !== 'ACCEPTED'
+                  ? { ...h, status: 'SENT' }
+                  : { ...h, status: 'STAND_DOWN' }
             ),
           };
 
@@ -276,7 +322,7 @@ export const App: React.FC = () => {
           return;
         }
 
-        const newId = `INC-${String(incidentSeqRef.current++).padStart(3, '0')}`;
+        const newId = `INC-${String(29687 + (incidentSeqRef.current++ - 1)).padStart(6, '0')}`;
         const intakeMs = Math.max(2, Math.round(performance.now() - tIntakeStart));
 
         const routed = await computeDispatchRoutes(
@@ -300,8 +346,12 @@ export const App: React.FC = () => {
             source: 'simulated',
           });
         }
+        if (serverIncident?.error) {
+          appendLog('WARN', `Simulation rejected by Flask: ${serverIncident.error}`);
+          return;
+        }
         const alertMs = Math.max(1, Math.round(performance.now() - tAlertStart));
-        const incidentId = String(serverIncident?.id || newId);
+        const incidentId = formatIncidentId(String(serverIncident?.id || newId), 29687);
         const serverAlerts = Array.isArray(serverIncident?.alerts) ? serverIncident.alerts : [];
         const recommendedHospitalId = serverIncident?.assigned_hospital_id ||
           serverAlerts[0]?.hospital_id || routed.targetHospitalId;
@@ -321,7 +371,12 @@ export const App: React.FC = () => {
           return {
             ...hospitalState,
             status: state === 'ACCEPTED' ? 'ACCEPTED' as const :
-              state === 'BUSY' ? 'BUSY' as const : state === 'SENT' ? 'SENT' as const : hospitalState.status,
+              state === 'BUSY' ? 'BUSY' as const :
+              state === 'SENT' ? 'SENT' as const :
+              state === 'STAND_DOWN' ? 'STAND_DOWN' as const :
+              state === 'NO_RESPONSE' ? 'NO_RESPONSE' as const :
+              state === 'PREPARING' ? 'PREPARING' as const :
+              state === 'READY' ? 'READY' as const : hospitalState.status,
             roadDistKm: Number(serverAlert.distance_km || hospitalState.roadDistKm || 0),
             roadEtaMin: Number(serverAlert.est_road_minutes || hospitalState.roadEtaMin || 0),
           };
@@ -384,7 +439,11 @@ export const App: React.FC = () => {
   );
 
   const handleSimulateCrash = () => {
-    const cam = CAMERAS.find((c) => c.id === selectedCamera) ?? CAMERAS[0];
+    const cam = cameras.find((c) => c.id === selectedCamera) ?? cameras[0];
+    if (!cam) {
+      appendLog('WARN', 'No camera origins are available from Flask or preview data.');
+      return;
+    }
     ingestEvent({
       source: 'SIMULATED',
       cameraId: cam.id,
@@ -439,9 +498,14 @@ export const App: React.FC = () => {
     const targetInc = incidents.find((i) => i.id === incidentId);
     if (!targetInc) return;
 
-    const updatedHospitals = targetInc.hospitals.map((h) =>
-      h.hospitalId === hospitalId ? { ...h, status: nextStatus } : h
-    );
+    const updatedHospitals = targetInc.hospitals.map((h) => {
+      if (h.hospitalId === hospitalId) return { ...h, status: nextStatus };
+      if (nextStatus === 'ACCEPTED') {
+        if (h.status === 'BUSY' || h.status === 'NO_RESPONSE') return h;
+        return { ...h, status: 'STAND_DOWN' as const };
+      }
+      return h;
+    });
 
     let nextTargetHospitalId = targetInc.targetHospitalId;
     let nextRouteB = targetInc.routeB;
@@ -486,16 +550,23 @@ export const App: React.FC = () => {
     }
 
     setIncidents((prev) =>
-      prev.map((inc) =>
-        inc.id === incidentId
-          ? {
-              ...inc,
-              hospitals: updatedHospitals,
-              targetHospitalId: nextTargetHospitalId,
-              routeB: nextRouteB,
-            }
-          : inc
-      )
+      prev.map((inc) => {
+        if (inc.id !== incidentId) return inc;
+        const normalized = normalizeIncidentHospitalStates(updatedHospitals, nextTargetHospitalId);
+        const acceptedCount = normalized.filter((h) =>
+          ['ACCEPTED', 'PREPARING', 'READY'].includes(h.status)
+        ).length;
+        console.assert(
+          acceptedCount <= 1,
+          `Hospital state invariant failed for ${incidentId}: ${acceptedCount} accepted hospitals`
+        );
+        return {
+          ...inc,
+          hospitals: normalized,
+          targetHospitalId: nextTargetHospitalId,
+          routeB: nextRouteB,
+        };
+      })
     );
 
     if (connectionMode === 'FLASK LIVE' && (nextStatus === 'ACCEPTED' || nextStatus === 'BUSY')) {
@@ -517,7 +588,8 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#060a13] text-slate-100">
+    <div className="rg-app app-shell flex h-screen w-full max-w-none overflow-hidden bg-transparent text-slate-100">
+      <AnimatedAuroraBackground />
       <TopBar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -525,9 +597,62 @@ export const App: React.FC = () => {
         apiBaseUrl={apiBaseUrl}
         onSaveApiBaseUrl={setApiBaseUrl}
         incidentCount={incidents.filter((i) => i.reviewStatus !== 'DISMISSED').length}
+        drawerOpen={drawerOpen}
+        onCloseDrawer={() => setDrawerOpen(false)}
       />
-
-      <div className="relative flex-1 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="fixed left-3 top-3 z-[30] flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/30 bg-[#080e1c]/95 text-slate-100 shadow-xl lg:hidden"
+          aria-label="Open navigation"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+        {activeTab !== 'overview' && <header className="flex min-h-[78px] shrink-0 flex-wrap items-center gap-2 border-b border-[#1c2a44] px-4 py-3 lg:px-7">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-[\'Space_Grotesk\'] text-[22px] font-bold leading-tight text-slate-100 lg:text-[28px]">
+              {activeTab === 'incidents' ? 'Incident management' :
+               activeTab === 'coverage' ? 'Detection coverage' :
+               activeTab === 'sensors' ? 'Vehicle safety and sensors' :
+               activeTab === 'detector' ? 'YOLOv8 detector' :
+               activeTab === 'inbox' ? 'Hospital inbox' :
+               activeTab === 'audit' ? 'Audit and logs' :
+               activeTab === 'fleet' ? 'Ambulance fleet' :
+               activeTab === 'settings' ? 'Settings' : 'Command map'}
+            </h1>
+            <div className="mt-1 text-[11px] text-[#a9b6c9] lg:text-xs">Road accident detection and emergency response command centre</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-[#243452] px-3 py-1 text-[11px] text-[#94a3b8] tabular-mono sm:inline">
+              {new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })} IST
+            </span>
+            <span className={`rounded-full border px-3 py-1 text-[11px] ${connectionMode === 'FLASK LIVE' ? 'border-emerald-700 bg-emerald-950/40 text-emerald-300' : 'border-violet-800 bg-violet-950/40 text-violet-200'}`}>
+              {connectionMode === 'FLASK LIVE' ? 'Backend live' : connectionMode}
+            </span>
+            <span className="rounded-full border border-[#78591a] bg-[#1a1405] px-3 py-1 text-[11px] text-[#fcd34d]">SIMULATION</span>
+          </div>
+        </header>}
+        <nav className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#1c2a44] bg-[#080e1c] px-3 py-2 lg:hidden" aria-label="Primary navigation">
+          {([
+            ['overview','Overview'],['map','Map'],['incidents','Incidents'],['coverage','Coverage'],
+            ['sensors','Safety'],['inbox','Hospitals'],['detector','YOLO'],['fleet','Fleet'],
+            ['audit','Audit'],['settings','Settings'],
+          ] as [TabId,string][]).map(([id,label]) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`min-h-[44px] shrink-0 rounded-lg border px-3 text-xs ${
+                activeTab===id
+                  ? 'border-sky-400/30 bg-sky-400/10 text-sky-200'
+                  : 'border-transparent text-slate-400'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
         {activeTab === 'map' && (
           <CommandMapTab
             incidents={incidents}
@@ -535,6 +660,7 @@ export const App: React.FC = () => {
             onSelectIncident={setSelectedIncidentId}
             ambulances={ambulances}
             hospitals={hospitals}
+            cameras={cameras}
             selectedCamera={selectedCamera}
             onChangeCamera={setSelectedCamera}
             selectedSeverity={selectedSeverity}
@@ -563,8 +689,16 @@ export const App: React.FC = () => {
         {activeTab === 'detector' && <YoloDetectorTab apiBaseUrl={apiBaseUrl} />}
 
         {activeTab === 'audit' && (
-          <AuditLogsTab comparisons={comparisons} logs={logs} />
+          <AuditLogsTab comparisons={comparisons} logs={logs} hospitals={hospitals} />
         )}
+
+        {(['overview', 'incidents', 'coverage', 'sensors', 'fleet', 'settings'] as TabId[]).includes(activeTab) && (
+          <OperationsViews tab={activeTab} incidents={incidents} selectedIncidentId={selectedIncidentId} ambulances={ambulances} hospitals={hospitals} cameras={cameras} apiBaseUrl={apiBaseUrl} onApiBaseUrl={setApiBaseUrl} onSelectIncident={setSelectedIncidentId} onOpenMap={() => setActiveTab('map')} selectedCamera={selectedCamera} onChangeCamera={setSelectedCamera} selectedSeverity={selectedSeverity} onChangeSeverity={setSelectedSeverity} onSimulateCrash={handleSimulateCrash} onOpenCitizenModal={() => setCitizenModalOpen(true)} onReset={handleReset} onReviewIncident={handleReviewIncident} onHospitalAction={handleHospitalAction} focusCoords={focusCoords} simBusy={simBusy} />
+        )}
+        </div>
+        <footer className="shrink-0 border-t border-slate-800/60 bg-[#060a13] px-3 py-1 text-center text-[10px] text-[#a9b6c9]">
+          Prototype · simulated data · real emergency: 112/108
+        </footer>
       </div>
 
       <CitizenModal
