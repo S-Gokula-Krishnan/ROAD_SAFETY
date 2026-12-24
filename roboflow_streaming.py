@@ -16,7 +16,7 @@ from typing import Any, Iterator
 import cv2
 import numpy as np
 from inference_sdk import InferenceHTTPClient
-from vision_visualization import annotate_predictions
+from vision_visualization import TemporalCollisionTracker, annotate_predictions
 
 from roboflow_workflow import API_URL, WORKFLOW_ID, WORKSPACE_NAME
 
@@ -51,9 +51,16 @@ def _prediction_rows(data: Any) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
-def _annotate(frame: np.ndarray, data: Any) -> tuple[np.ndarray, list[dict[str, Any]], list[dict[str, Any]]]:
+def _annotate(
+    frame: np.ndarray, data: Any, *, tracker: TemporalCollisionTracker | None = None,
+    timestamp_s: float | None = None,
+) -> tuple[np.ndarray, list[dict[str, Any]], list[dict[str, Any]]]:
+    threshold = _confidence_threshold()
+    rows = [row for row in _prediction_rows(data)
+            if float(row.get("confidence", 1.0)) >= threshold]
+    collisions = tracker.update(rows, timestamp_s if timestamp_s is not None else time.monotonic()) if tracker else []
     annotated, compact, collision_pairs = annotate_predictions(
-        frame, _prediction_rows(data), confidence_threshold=_confidence_threshold()
+        frame, rows, confidence_threshold=threshold, collision_pairs=collisions
     )
     return annotated, compact, collision_pairs
 
@@ -87,6 +94,8 @@ def stream_webcam(source_index: int = 0) -> Iterator[bytes]:
     latest_frame: list[np.ndarray | None] = [None]
     latest_jpeg: list[bytes | None] = [None]
     seen_result = threading.Event()
+    collision_tracker = TemporalCollisionTracker()
+    stream_started = time.monotonic()
 
     @session.on_data("predictions")
     def on_predictions(data: dict, metadata: Any) -> None:
@@ -99,7 +108,10 @@ def stream_webcam(source_index: int = 0) -> Iterator[bytes]:
                 frame = latest_frame[0]
             if frame is None:
                 return
-            annotated, _, _ = _annotate(frame.copy(), data)
+            annotated, _, _ = _annotate(
+                frame.copy(), data, tracker=collision_tracker,
+                timestamp_s=time.monotonic() - stream_started,
+            )
             ok, encoded = cv2.imencode(".jpg", annotated)
             if ok:
                 latest_jpeg[0] = encoded.tobytes()
@@ -161,6 +173,7 @@ def process_video(video_path: str | Path, output_path: str | Path) -> dict[str, 
     counts: dict[str, int] = {}
     processed_frames = 0
     possible_collision_frames = 0
+    collision_tracker = TemporalCollisionTracker()
 
     @session.on_data("predictions")
     def on_predictions(data: dict, metadata: Any) -> None:
@@ -168,7 +181,13 @@ def process_video(video_path: str | Path, output_path: str | Path) -> dict[str, 
         ok, frame = capture.read()
         if not ok:
             return
-        annotated, rows, collision_pairs = _annotate(frame, data)
+        try:
+            timestamp_s = float(metadata.pts * metadata.time_base)
+        except (AttributeError, TypeError, ValueError):
+            timestamp_s = processed_frames / fps
+        annotated, rows, collision_pairs = _annotate(
+            frame, data, tracker=collision_tracker, timestamp_s=timestamp_s,
+        )
         writer.write(annotated)
         processed_frames += 1
         possible_collision_frames += bool(collision_pairs)

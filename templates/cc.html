@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadGuard Emergency - Command Center</title>
+<link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css">
+<style>
+:root{--bg:#060A13;--glass:rgba(12,19,33,.72);--line:rgba(148,163,184,.16);--ink:#E8EEF4;--mut:#8C9BB0;
+--cy:#38BDF8;--em:#10B981;--am:#F59E0B;--rd:#EF4444;--r:14px;--ease:cubic-bezier(.2,.9,.25,1.15)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 700px at 70% -10%,#0f1f3d 0%,var(--bg) 60%);color:var(--ink);
+font:14px/1.45 Inter,system-ui,"Segoe UI",sans-serif;display:flex;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:50;
+background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.glass{background:linear-gradient(180deg,rgba(22,34,58,.78),rgba(9,14,26,.84));backdrop-filter:blur(18px) saturate(135%);
+border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.5);border-radius:var(--r)}
+nav{width:76px;flex:none;padding:14px 10px;display:flex;flex-direction:column;gap:6px;align-items:center;border-right:1px solid var(--line);background:rgba(6,10,19,.85);z-index:5;transition:width .35s var(--ease)}
+nav:hover{width:196px;align-items:stretch}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#2563eb,var(--cy));display:grid;place-items:center;font-weight:800;color:#fff;margin:2px 0 12px;box-shadow:0 0 24px rgba(56,189,248,.35)}
+nav a{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;color:var(--mut);text-decoration:none;min-height:44px;white-space:nowrap;overflow:hidden;transition:.25s}
+nav a span{opacity:0;transition:.2s}nav:hover a span{opacity:1}
+nav a:hover{background:rgba(56,189,248,.08);color:var(--ink)}nav a.on{background:rgba(56,189,248,.14);color:var(--cy);box-shadow:inset 3px 0 0 var(--cy)}
+nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+nav .sp{flex:1}
+main{flex:1;min-width:0;height:100vh;overflow:auto;scroll-behavior:smooth}
+header{position:sticky;top:0;z-index:10;display:flex;gap:12px;align-items:center;padding:12px 24px;background:rgba(6,10,19,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:18px;letter-spacing:.01em}header small{color:var(--mut)}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{padding:4px 11px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mut);background:rgba(255,255,255,.03);white-space:nowrap}
+.chip.ok{color:#6ee7b7;border-color:rgba(16,185,129,.4)}.chip.bad{color:#fca5a5;border-color:rgba(239,68,68,.45)}.chip.sim{color:#fcd34d;border-color:rgba(245,158,11,.45)}
+.view{display:none;padding:20px 24px 40px;animation:in .45s var(--ease)}.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(10px) scale(.992)}to{opacity:1;transform:none}}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi{padding:14px 16px;transition:transform .2s ease-out,box-shadow .2s;transform-style:preserve-3d;will-change:transform}
+.kpi small{color:var(--mut);display:block;font-size:12px}.kpi b{display:block;font-size:30px;font-variant-numeric:tabular-nums;margin:2px 0}.kpi i{font-style:normal;font-size:11px;color:var(--mut)}
+.kpi.c b{color:var(--cy)}.kpi.a b{color:var(--am)}.kpi.g b{color:#34d399}.kpi.r b{color:var(--rd)}
+.hero{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;height:640px}
+.col{display:flex;flex-direction:column;min-height:0;padding:14px}
+.col h2,.sec h2{margin:0 0 10px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.list{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0;padding:2px}
+.inc{padding:11px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;transition:.25s var(--ease)}
+.inc:hover{transform:translateY(-2px);border-color:rgba(56,189,248,.5)}.inc.sel{border-color:var(--cy);box-shadow:0 0 0 1px var(--cy),0 10px 30px rgba(56,189,248,.15)}
+.inc .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.inc code{font-weight:700;letter-spacing:.02em}
+.sub{color:var(--mut);font-size:12px;margin-top:3px}
+.badge{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.b-a{color:#fcd34d;border-color:rgba(245,158,11,.5)}.b-g{color:#6ee7b7;border-color:rgba(16,185,129,.5)}.b-r{color:#fca5a5;border-color:rgba(239,68,68,.5)}.b-c{color:#7dd3fc;border-color:rgba(56,189,248,.5)}.b-m{color:var(--mut)}
+.steps{display:flex;gap:4px;margin-top:9px}.steps span{flex:1;height:4px;border-radius:4px;background:rgba(148,163,184,.2);transition:.5s}.steps span.d{background:linear-gradient(90deg,var(--cy),#7dd3fc);box-shadow:0 0 8px rgba(56,189,248,.6)}
+.lab{display:flex;justify-content:space-between;font-size:10px;color:var(--mut);margin-top:3px}
+.mapwrap{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+#map{position:absolute;inset:0;background:#05080f}
+.hud{position:absolute;z-index:3}.tl{top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap}.tr{top:12px;right:12px;width:300px;padding:12px}.bl{bottom:12px;left:12px;padding:8px 12px;display:flex;gap:14px;font-size:11px;color:var(--mut);flex-wrap:wrap;max-width:80%}.br{bottom:34px;right:12px;padding:10px 12px;width:300px}
+.btn{font:inherit;color:var(--ink);padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(12,19,33,.8);backdrop-filter:blur(10px);cursor:pointer;min-height:36px;transition:.2s}
+.btn:hover{border-color:var(--cy);color:var(--cy)}.btn.on{background:rgba(56,189,248,.18);color:var(--cy);border-color:var(--cy)}
+.btn.g{background:rgba(16,185,129,.18);color:#6ee7b7;border-color:rgba(16,185,129,.5)}.btn.w{background:rgba(245,158,11,.14);color:#fcd34d;border-color:rgba(245,158,11,.5)}.btn.p{background:linear-gradient(135deg,#2563eb,var(--cy));color:#04162b;border:0;font-weight:700}
+.hud h3{margin:0 0 6px;font-size:13px}.kv{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:var(--mut)}.kv b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.maplibregl-ctrl-bottom-left{bottom:58px}.chip input{min-height:0;width:auto;padding:0;margin-right:6px}.chip{display:inline-flex;align-items:center}
+.maplibregl-ctrl-attrib{background:rgba(6,10,19,.7)!important;color:#8C9BB0!important}.maplibregl-ctrl-attrib a{color:#8C9BB0!important}
+.maplibregl-popup-content{background:rgba(12,19,33,.95);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:12px;padding:8px 10px}.maplibregl-popup-tip{display:none}
+.sec{margin-top:18px;padding:18px}
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:stretch}
+.node{position:relative;padding:12px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);text-align:center;transition:.3s var(--ease)}
+.node:hover{transform:translateY(-4px);border-color:var(--cy)}.node svg{width:26px;height:26px;stroke:var(--cy);fill:none;stroke-width:1.7;margin-bottom:4px}
+.node b{display:block;font-size:12px}.node small{color:var(--mut);font-size:11px}
+.node:not(:last-child)::after{content:"";position:absolute;right:-11px;top:50%;width:11px;height:2px;background:linear-gradient(90deg,var(--cy),transparent)}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+.stage{perspective:1100px;height:300px;display:grid;place-items:center}
+.stack{position:relative;width:300px;height:190px;transform-style:preserve-3d;transform:rotateX(52deg) rotateZ(-30deg);transition:transform .8s var(--ease)}
+.stage:hover .stack{transform:rotateX(52deg) rotateZ(-30deg) scale(1.05)}
+.pl{position:absolute;inset:0;border-radius:12px;border:1px solid rgba(148,163,184,.35);transition:transform .8s var(--ease)}
+.pl span{position:absolute;left:10px;bottom:8px;font-size:11px;background:rgba(6,10,19,.85);padding:2px 8px;border-radius:99px;color:#cbd5e1}
+.pl1{background:linear-gradient(180deg,#1b2740,#0c1424);transform:translateZ(0)}
+.pl2{background:rgba(56,189,248,.07);transform:translateZ(46px)}.pl3{background:rgba(16,185,129,.07);transform:translateZ(92px);font:11px ui-monospace,Consolas,monospace;color:#6ee7b7;padding:12px;overflow:hidden}
+.stage:hover .pl2{transform:translateZ(80px)}.stage:hover .pl3{transform:translateZ(160px)}
+.pl svg{width:100%;height:100%}
+table{width:100%;border-collapse:collapse}th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600}
+td{padding:9px 10px;border-bottom:1px solid rgba(148,163,184,.08);vertical-align:middle}tr:hover td{background:rgba(255,255,255,.02)}
+tr.win td{background:rgba(16,185,129,.07)}tr.grey td{opacity:.55}
+.purpose{padding:12px 16px;border-left:3px solid var(--cy);background:rgba(56,189,248,.06);border-radius:0 10px 10px 0;margin-bottom:16px;color:#cfe3f3}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+input,select{font:inherit;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:38px}
+.empty{color:var(--mut);padding:16px;text-align:center}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.chk label{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid rgba(148,163,184,.08)}
+.bar{height:8px;border-radius:6px;background:linear-gradient(90deg,var(--cy),var(--em));min-width:3px}
+footer{text-align:center;color:var(--mut);font-size:11px;padding:16px}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.hero{grid-template-columns:1fr;height:auto}.mapwrap{height:560px}.two{grid-template-columns:1fr}.pipe{grid-template-columns:repeat(2,1fr)}.node::after{display:none}}
+@media(max-width:700px){nav{display:none}.tr,.br{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.view{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav aria-label="Main">
+ <div class="logo">RG</div>
+ <a href="#dash" data-v="dash" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Dashboard</span></a>
+ <a href="/"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Command Map</span></a>
+ <a href="#hospitals" data-v="hospitals"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span>Hospitals</span></a>
+ <a href="#ambulances" data-v="ambulances"><svg viewBox="0 0 24 24"><path d="M2 16V8h11v8M13 11h4l3 3v2H13"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>Ambulances</span></a>
+ <a href="/"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg><span>YOLOv8 Detector</span></a>
+ <a href="#audit" data-v="audit"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg><span>Audit &amp; Logs</span></a>
+ <div class="sp"></div>
+</nav>
+<main id="main">
+<header><div><h1 id="title">Dashboard</h1><small>Sriperumbudur - Chennai corridor (NH 48)</small></div>
+ <div class="chips"><span class="chip" id="clock">--</span><span class="chip" id="st-flask">backend...</span><span class="chip" id="st-osrm">routing: n/a</span><span class="chip sim">SIMULATION - not a real service - real emergency 112 / 108</span></div></header>
+
+<!-- DASHBOARD -->
+<section class="view on" id="v-dash">
+ <div class="kpis">
+  <div class="kpi glass c"><small>Active incidents</small><b id="k1">0</b><i>not dismissed</i></div>
+  <div class="kpi glass a"><small>Awaiting review</small><b id="k2">0</b><i>human decision needed</i></div>
+  <div class="kpi glass g"><small>Hospitals accepted</small><b id="k3">0</b><i>this session</i></div>
+  <div class="kpi glass"><small>Ambulances</small><b id="k4">0</b><i id="k4s">simulated units</i></div>
+  <div class="kpi glass"><small>Hospitals loaded</small><b id="k5">0</b><i>OSM, mock capacity</i></div>
+  <div class="kpi glass"><small>Cameras</small><b id="k6">0</b><i>simulated positions</i></div>
+ </div>
+ <div class="hero">
+  <div class="col glass"><h2>Active incidents</h2><div class="list" id="inc"></div></div>
+  <div class="mapwrap">
+   <div id="map"></div>
+   <div class="hud tl">
+    <button class="btn on" id="b3d">3D view</button><button class="btn" id="borbit">Orbit</button><button class="btn" id="bfit">Fit incident</button>
+   </div>
+   <div class="hud tr glass" id="sel"><h3>No incident selected</h3><div class="sub">Simulate one from the Command Map. It appears here within seconds.</div></div>
+   <div class="hud br glass" id="routes" style="display:none"></div>
+   <div class="hud bl glass"><span><i class="dot" style="background:#EF4444"></i>Crash + 150 m ring</span><span><i class="dot" style="background:#38BDF8"></i>Route A ambulance to crash</span><span><i class="dot" style="background:#10B981"></i>Route B to accepted hospital</span><span><i class="dot" style="background:#F59E0B"></i>Pending / preview</span></div>
+  </div>
+ </div>
+ <div class="sec glass"><h2>How one crash flows through RoadGuard</h2>
+  <div class="pipe">
+   <div class="node"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg><b>1 Detect</b><small>camera, citizen or sensor report</small></div>
+   <div class="node"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></svg><b>2 Correlate</b><small>same crash within 150 m merged</small></div>
+   <div class="node"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg><b>3 Verify</b><small>human review for suspected events</small></div>
+   <div class="node"><svg viewBox="0 0 24 24"><path d="M2 16V8h11v8M13 11h4l3 3v2H13"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><b>4 Route A</b><small>fastest ambulance by road time</small></div>
+   <div class="node"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg><b>5 Pre-alert</b><small>2 to 6 hospitals, widening radius</small></div>
+   <div class="node"><svg viewBox="0 0 24 24"><path d="M3 12h14M13 6l6 6-6 6"/></svg><b>6 Route B</b><small>crash to accepting hospital</small></div>
+   <div class="node"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7"/></svg><b>7 Audit</b><small>every step recorded</small></div>
+  </div>
+ </div>
+ <div class="two">
+  <div class="sec glass"><h2>AI layers (hover to explode) - illustration</h2>
+   <div class="stage"><div class="stack">
+    <div class="pl pl1"><svg viewBox="0 0 300 190"><rect width="300" height="190" fill="#0f1a2e"/><path d="M110 190L140 40h20l30 150z" fill="#1d2a44"/><path d="M150 190V40" stroke="#8C9BB0" stroke-dasharray="8 8"/><rect x="118" y="120" width="26" height="16" rx="4" fill="#475569"/><rect x="160" y="80" width="20" height="12" rx="3" fill="#64748b"/><circle cx="215" cy="130" r="6" fill="#475569"/><span>1</span></svg><span>Raw camera frame</span></div>
+    <div class="pl pl2"><svg viewBox="0 0 300 190"><rect x="112" y="114" width="38" height="28" fill="none" stroke="#38BDF8" stroke-width="2"/><rect x="156" y="74" width="30" height="24" fill="none" stroke="#38BDF8" stroke-width="2"/><rect x="205" y="118" width="20" height="24" fill="none" stroke="#10B981" stroke-width="2"/></svg><span>YOLOv8 detections</span></div>
+    <div class="pl pl3">{ "source": "ai_camera",<br>&nbsp;"state": "SUSPECTED_CRASH",<br>&nbsp;"camera_id": "CAMERA_01",<br>&nbsp;"human_review": true }<span>Event sent to the alert service</span></div>
+   </div></div>
+   <div class="sub">Illustration of the data path. Detection output is a suggestion; crash events from AI stay SUSPECTED until a person confirms.</div></div>
+  <div class="sec glass"><h2>Fleet status</h2><div id="fleet"></div><h2 style="margin-top:16px">Recent activity</h2><div id="act" class="mono" style="max-height:200px;overflow:auto"></div></div>
+ </div>
+ <footer>Prototype - simulated data - times are static OSM estimates (no live traffic) - map data &copy; OpenStreetMap contributors</footer>
+</section>
+
+<!-- HOSPITALS -->
+<section class="view" id="v-hospitals">
+ <div class="purpose"><b>What this page is for.</b> When a crash is dispatched, nearby hospitals are pre-alerted so the trauma team can prepare before the ambulance arrives. Each hospital replies Accept or Busy; if nobody replies, the alert widens to the next radius. All replies on this prototype are simulated.</div>
+ <div class="two">
+  <div class="sec glass" style="margin-top:0"><h2>Pre-alert queue</h2>
+   <div class="tabs"><select id="hinc"></select></div>
+   <div id="hq"></div></div>
+  <div class="sec glass" style="margin-top:0"><h2>Suggested preparation - hospital protocol governs</h2><div class="chk" id="chk"></div></div>
+ </div>
+ <div class="sec glass"><h2>Hospital directory (mock capabilities, demo only)</h2>
+  <div class="tabs"><input id="hs" placeholder="Search hospital name" aria-label="Search hospitals"><label class="chip"><input type="checkbox" id="hall"> include clinics and specialty centres</label><span class="chip" id="hcount"></span></div>
+  <div style="max-height:420px;overflow:auto"><table><thead><tr><th>Hospital</th><th>Coordinates</th><th>Trauma</th><th>CT</th><th>Blood bank</th><th>Beds</th></tr></thead><tbody id="hdir"></tbody></table></div></div>
+</section>
+
+<!-- AMBULANCES -->
+<section class="view" id="v-ambulances">
+ <div class="purpose"><b>Simulated fleet.</b> Positions and statuses are mock data. For the selected incident, the dispatcher compares straight-line distance with road time to pick the ambulance that actually arrives first.</div>
+ <div class="sec glass" style="margin-top:0"><h2>Units</h2><div style="overflow:auto"><table><thead><tr><th>Unit</th><th>Status</th><th>Latitude</th><th>Longitude</th><th>Nearest hospital (straight line)</th></tr></thead><tbody id="atab"></tbody></table></div></div>
+</section>
+
+<!-- AUDIT -->
+<section class="view" id="v-audit">
+ <div class="purpose"><b>What this page is for.</b> Every decision the system makes is recorded here so it can be reviewed and explained afterwards. The list is read-only. Simulation data, not from real incidents. Times are IST.</div>
+ <div class="two">
+  <div class="sec glass" style="margin-top:0"><h2>Audit trail</h2>
+   <div class="tabs"><select id="ainc"><option value="">All incidents</option></select><input id="aq" placeholder="Search text"></div>
+   <div style="max-height:560px;overflow:auto"><table><thead><tr><th>Time (IST)</th><th>Incident</th><th>Event</th></tr></thead><tbody id="atrail"></tbody></table></div></div>
+  <div class="sec glass" style="margin-top:0"><h2>Hospital reply times (measured)</h2><div id="lat"></div>
+   <div class="sub" style="margin-top:10px">Reply time = seconds between pre-alert sent and the hospital clicking Accept or Busy. Simulated users, so this shows the mechanism, not real hospital performance.</div></div>
+ </div>
+</section>
+</main>
+
+<script src="/static/vendor/maplibre/maplibre-gl.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BAD=/child care|childcare|paediatric|pediatric|maternity|eye |eye$|dental|clinic|health cent|phc|uhc|urban health|diagnostic|ayur|homeo|physio|siddha|fertility|ivf|scan/i;
+const specialty=n=>BAD.test(n||'');
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+function ist(t){try{return new Date(t).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})}catch(e){return ''}}
+setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:false})+' IST',1000);
+
+/* ---------- state ---------- */
+let INC=[],AMB=[],CAM=[],HOSP={},sel=null,ROUTES={},mapReady=false,pitch3d=true,orbit=false,lastFit='';
+const TITLES={dash:'Dashboard',hospitals:'Hospitals',ambulances:'Ambulances',audit:'Audit & Logs'};
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ document.querySelectorAll('nav a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('main').scrollTo(0,0);
+ $('title').textContent=TITLES[v]||'Dashboard';if(v==='dash'&&map)setTimeout(()=>map.resize(),60);render()}
+window.addEventListener('hashchange',()=>show((location.hash||'#dash').slice(1)));
+
+/* ---------- helpers ---------- */
+function circle(lon,lat,rM,n=40,rot=0){const out=[],dLat=rM/111320,dLon=rM/(111320*Math.cos(lat*Math.PI/180));
+ for(let i=0;i<=n;i++){const a=rot+i/n*2*Math.PI;out.push([lon+dLon*Math.cos(a),lat+dLat*Math.sin(a)])}return out}
+const fc=f=>({type:'FeatureCollection',features:f});
+function hav(a,b){const R=6371000,t=Math.PI/180,dla=(b[0]-a[0])*t,dlo=(b[1]-a[1])*t;
+ const x=Math.sin(dla/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function prep(coords){const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));return {coords,cum,len:cum[cum.length-1]||1}}
+function at(p,f){const d=f*p.len;let i=1;while(i<p.cum.length-1&&p.cum[i]<d)i++;const a=p.coords[i-1],b=p.coords[i],s=(d-p.cum[i-1])/((p.cum[i]-p.cum[i-1])||1);
+ return [a[1]+(b[1]-a[1])*s,a[0]+(b[0]-a[0])*s]}
+function stage(i){if(i.status==='DISMISSED')return -1;if(i.status==='PENDING_REVIEW')return 0;if(i.status==='ASSIGNED')return 3;if(i.status==='ALERTING'||i.status==='NO_RESPONSE'||i.status==='NO_HOSPITAL_FOUND')return 2;return 1}
+function badge(i){const m={PENDING_REVIEW:['b-a','Awaiting review'],ALERTING:['b-r','Alerting hospitals'],ASSIGNED:['b-g','Hospital accepted'],DISMISSED:['b-m','Dismissed'],NO_RESPONSE:['b-r','No response'],NO_HOSPITAL_FOUND:['b-r','No hospital']};
+ const x=m[i.status]||['b-m',i.status||'?'];return `<span class="badge ${x[0]}">${esc(x[1])}</span>`}
+const src=i=>(i.source||(i.event||{}).source||'simulated').toString().toUpperCase();
+function ambLL(a){return [a.lat??a.latitude,a.lon??a.lng??a.longitude]}
+function ambStatus(a){return String(a.status||(a.available?'AVAILABLE':'BUSY')).toUpperCase()}
+function normLeg(x,hospitalName){if(!x)return null;return {...x,km:x.km??(x.distance_m==null?null:+(x.distance_m/1000).toFixed(2)),
+ minutes:x.minutes??(x.duration_s==null?null:+(x.duration_s/60).toFixed(1)),hospital:hospitalName||x.hospital||'Hospital',
+ coordinates:Array.isArray(x.coordinates)?x.coordinates:[]}}
+function countUp(el,v){const f=+el.textContent||0;if(f===v){el.textContent=v;return}const t0=performance.now();(function s(t){const k=Math.min(1,(t-t0)/500);el.textContent=Math.round(f+(v-f)*k);if(k<1)requestAnimationFrame(s)})(t0)}
+
+/* ---------- 3D map ---------- */
+let map=null,heads=[],t0=performance.now();
+function initMap(){
+ if(mapReady||!window.maplibregl)return;
+ try{
+ map=new maplibregl.Map({container:'map',center:[79.99,12.99],zoom:10.3,pitch:55,bearing:-18,maxPitch:75,attributionControl:{compact:true},
+  style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'&copy; OpenStreetMap contributors'}},
+  layers:[{id:'bg',type:'background',paint:{'background-color':'#05080f'}},{id:'osm',type:'raster',source:'osm',paint:{'raster-brightness-max':.42,'raster-brightness-min':0,'raster-saturation':-.75,'raster-contrast':.25,'raster-hue-rotate':200}}]}});
+ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-left');
+ map.on('load',()=>{
+  const S=(id)=>map.addSource(id,{type:'geojson',data:fc([])});
+  ['cams','hosp','alerts','ambs','crash','ring','pillar','hbars','rA','rB','rBp','heads'].forEach(S);
+  map.addLayer({id:'hosp',type:'circle',source:'hosp',paint:{'circle-radius':3,'circle-color':'#F59E0B','circle-opacity':.35}});
+  map.addLayer({id:'cams',type:'circle',source:'cams',paint:{'circle-radius':4,'circle-color':'#38BDF8','circle-stroke-color':'#05080f','circle-stroke-width':1.5}});
+  map.addLayer({id:'ambs',type:'circle',source:'ambs',paint:{'circle-radius':6,'circle-color':['match',['get','st'],'AVAILABLE','#10B981','DISPATCHED','#F59E0B','ON_SCENE','#EF4444','#64748b'],'circle-stroke-color':'#05080f','circle-stroke-width':2}});
+  for(const [id,col,w] of [['rA','#38BDF8',5],['rB','#10B981',5]]){
+   map.addLayer({id:id+'g',type:'line',source:id,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':col,'line-width':w*3.2,'line-opacity':.22,'line-blur':6}});
+   map.addLayer({id:id,type:'line',source:id,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':col,'line-width':w}})}
+  map.addLayer({id:'rBp',type:'line',source:'rBp',layout:{'line-cap':'butt'},paint:{'line-color':'#F59E0B','line-width':4,'line-dasharray':[2,2]}});
+  map.addLayer({id:'heads',type:'circle',source:'heads',paint:{'circle-radius':7,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2,'circle-blur':.15}});
+  map.addLayer({id:'ring',type:'fill',source:'ring',paint:{'fill-color':'#EF4444','fill-opacity':.12}});
+  map.addLayer({id:'ringl',type:'line',source:'ring',paint:{'line-color':'#EF4444','line-width':2,'line-opacity':.8}});
+  map.addLayer({id:'pillar',type:'fill-extrusion',source:'pillar',paint:{'fill-extrusion-color':'#EF4444','fill-extrusion-height':900,'fill-extrusion-base':0,'fill-extrusion-opacity':.55}});
+  map.addLayer({id:'hbars',type:'fill-extrusion',source:'hbars',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':.8}});
+  const pop=new maplibregl.Popup({closeButton:false,offset:12});
+  ['ambs','cams','hbars'].forEach(l=>{map.on('mousemove',l,e=>{map.getCanvas().style.cursor='pointer';pop.setLngLat(e.lngLat).setHTML(e.features[0].properties.tip).addTo(map)});map.on('mouseleave',l,()=>{map.getCanvas().style.cursor='';pop.remove()})});
+  ['dragstart','wheel','touchstart'].forEach(ev=>map.on(ev,()=>{if(orbit)setOrbit(false)}));
+  mapReady=true;mapData();requestAnimationFrame(anim);
+ });
+ }catch(e){$('map').innerHTML='<div class="empty">3D map needs WebGL. Use the Command Map page instead.<br>'+esc(e.message)+'</div>'}
+}
+function setPitch(on){pitch3d=on;$('b3d').classList.toggle('on',on);$('b3d').textContent=on?'3D view':'2D view';
+ if(map){map.easeTo({pitch:on?55:0,bearing:on?-18:0,duration:900})}}
+function setOrbit(on){orbit=on;$('borbit').classList.toggle('on',on)}
+$('b3d').onclick=()=>setPitch(!pitch3d);
+$('borbit').onclick=()=>{if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;setOrbit(!orbit)};
+$('bfit').onclick=()=>fitSel(true);
+function fitSel(force){
+ if(!mapReady)return;const it=INC.find(i=>i.id===sel);if(!it)return;
+ const key=it.id+(ROUTES[it.id]?'r':'')+((it.alerts||[]).some(a=>a.state==='ACCEPTED')?'a':'');
+ if(!force&&key===lastFit)return;lastFit=key;
+ const b=new maplibregl.LngLatBounds([it.lon,it.lat],[it.lon,it.lat]);
+ const r=ROUTES[it.id];if(r){(r.leg_a?.coordinates||[]).forEach(c=>b.extend([c[1],c[0]]));(r.leg_b?.coordinates||[]).forEach(c=>b.extend([c[1],c[0]]))}
+ (it.alerts||[]).filter(a=>a.state==='ACCEPTED'||a.state==='SENT').slice(0,3).forEach(a=>{const h=HOSP[a.hospital_id];if(h)b.extend([h.lon,h.lat])});
+ map.fitBounds(b,{padding:{top:90,bottom:110,left:70,right:340},pitch:pitch3d?55:0,bearing:pitch3d?-18:0,duration:1600,maxZoom:14.5});
+}
+function mapData(){
+ if(!mapReady)return;
+ map.getSource('cams').setData(fc(CAM.filter(c=>c.lat!=null).map(c=>({type:'Feature',properties:{tip:esc((c.id||'')+' '+(c.name||''))+'<br>simulated camera'},geometry:{type:'Point',coordinates:[c.lon,c.lat]}}))));
+ map.getSource('hosp').setData(fc(Object.values(HOSP).filter(h=>!specialty(h.name)).map(h=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:[h.lon,h.lat]}}))));
+ map.getSource('ambs').setData(fc(AMB.map(a=>{const [la,lo]=ambLL(a);return {type:'Feature',properties:{st:ambStatus(a),tip:'Ambulance '+esc(a.id||'')+'<br>'+esc(ambStatus(a))+' (simulated)'},geometry:{type:'Point',coordinates:[lo,la]}}})));
+ const it=INC.find(i=>i.id===sel);
+ if(!it||it.status==='DISMISSED'){['ring','pillar','hbars','rA','rB','rBp','heads'].forEach(s=>map.getSource(s).setData(fc([])));heads=[];return}
+ map.getSource('pillar').setData(fc([{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[circle(it.lon,it.lat,70,28)]}}]));
+ const bars=[];(it.alerts||[]).forEach(a=>{const h=HOSP[a.hospital_id];if(!h)return;let c=null,ht=0;
+  if(a.state==='ACCEPTED'){c='#10B981';ht=1100}else if(a.state==='SENT'){c='#F59E0B';ht=650}else if(a.state==='BUSY'||a.state==='EXPIRED'){c='#64748b';ht=220}else return;
+  bars.push({type:'Feature',properties:{c,h:ht,tip:esc(a.hospital)+'<br>'+esc(a.state)+' (mock hospital)'},geometry:{type:'Polygon',coordinates:[circle(h.lon,h.lat,85,4,Math.PI/4)]}})});
+ map.getSource('hbars').setData(fc(bars));
+ const r=ROUTES[it.id];const line=c=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c.map(p=>[p[1],p[0]])}});
+ map.getSource('rA').setData(fc(r&&r.leg_a?[line(r.leg_a.coordinates)]:[]));
+ map.getSource('rB').setData(fc(r&&r.leg_b&&r.leg_b_kind==='accepted'?[line(r.leg_b.coordinates)]:[]));
+ map.getSource('rBp').setData(fc(r&&r.leg_b&&r.leg_b_kind==='preview'?[line(r.leg_b.coordinates)]:[]));
+ heads=[];if(r&&r.leg_a)heads.push({p:prep(r.leg_a.coordinates),c:'#38BDF8',per:6000});
+ if(r&&r.leg_b)heads.push({p:prep(r.leg_b.coordinates),c:r.leg_b_kind==='accepted'?'#10B981':'#F59E0B',per:5000});
+ fitSel(false);
+}
+let lastA=0;
+function anim(t){requestAnimationFrame(anim);if(!mapReady||t-lastA<33)return;lastA=t;
+ const it=INC.find(i=>i.id===sel);
+ if(it&&it.status!=='DISMISSED'){const k=((t-t0)%2200)/2200,rad=40+k*140;
+  map.getSource('ring').setData(fc([{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[circle(it.lon,it.lat,rad,48)]}}]));
+  map.setPaintProperty('ringl','line-opacity',.9*(1-k));map.setPaintProperty('ring','fill-opacity',.16*(1-k));
+  map.setPaintProperty('pillar','fill-extrusion-height',1500+200*Math.sin(t/420))}
+ if(heads.length)map.getSource('heads').setData(fc(heads.map(h=>({type:'Feature',properties:{c:h.c},geometry:{type:'Point',coordinates:at(h.p,((t-t0)%h.per)/h.per)}}))));
+ if(orbit)map.setBearing((map.getBearing()+.12)%360)}
+
+/* ---------- routes ---------- */
+async function loadRoute(it){
+ if(!it||it.status==='PENDING_REVIEW'||it.status==='DISMISSED')return;
+ const acc=(it.alerts||[]).find(a=>a.state==='ACCEPTED'),pre=(it.alerts||[]).find(a=>a.state==='SENT');
+ const key=it.id+'|'+(acc?acc.hospital_id:'')+'|'+(pre?pre.hospital_id:'');
+ if(ROUTES[it.id]&&ROUTES[it.id]._k===key)return;
+ try{const r=await j('/incidents/'+it.id+'/route');if(r&&!r.error){
+  r.leg_a=normLeg(r.leg_a);
+  if(r.leg_b){const h=HOSP[r.leg_b.hospital_id];r.leg_b=normLeg(r.leg_b,h?.name);r.leg_b_kind=acc?'accepted':'preview'}
+  else if(pre){const h=HOSP[pre.hospital_id];if(h)r.leg_b={coordinates:[[it.lat,it.lon],[h.lat,h.lon]],km:pre.distance_km,
+   minutes:pre.est_road_minutes,hospital:pre.hospital,engine:pre.route_engine,preview_geometry:'straight-line indicative preview; road path is returned after Accept'};
+   r.leg_b_kind='preview'}
+  r._k=key;ROUTES[it.id]=r;$('st-osrm').textContent='routing: '+(r.leg_a?.engine||r.leg_b?.engine||'ok');
+  $('st-osrm').className='chip '+(((r.leg_a?.engine||'')+(r.leg_b?.engine||'')).includes('straight')?'sim':'ok');mapData();renderSel()}}
+ catch(e){$('st-osrm').textContent='routing: endpoint missing'}
+}
+
+/* ---------- render ---------- */
+function renderSel(){
+ const it=INC.find(i=>i.id===sel);
+ if(!it){$('sel').innerHTML='<h3>No incident selected</h3><div class="sub">Simulate one from the Command Map. It appears here within seconds.</div>';$('routes').style.display='none';return}
+ const acc=(it.alerts||[]).find(a=>a.state==='ACCEPTED');
+ $('sel').innerHTML=`<h3>${esc(it.id)} ${badge(it)}</h3><div class="kv"><span>Source</span><b>${esc(src(it))}</b></div><div class="kv"><span>Camera</span><b>${esc(it.camera_id||'-')}</b></div>
+ <div class="kv"><span>Position</span><b class="mono">${Number(it.lat).toFixed(4)}, ${Number(it.lon).toFixed(4)}</b></div><div class="kv"><span>Alerted hospitals</span><b>${(it.alerts||[]).length}</b></div>
+ <div class="kv"><span>Chosen hospital</span><b>${acc?esc(acc.hospital):'none yet'}</b></div>`;
+ const r=ROUTES[it.id];
+ if(r&&(r.leg_a||r.leg_b)){$('routes').style.display='block';
+  $('routes').innerHTML=`<h3>Routes <span class="chip">STATIC_OSM_ESTIMATE</span></h3>`+
+  (r.leg_a?`<div class="kv"><span><i class="dot" style="background:#38BDF8"></i>Route A ${esc(r.ambulance?.id||'')}</span><b>${r.leg_a.minutes} min - ${r.leg_a.km} km</b></div>`:'')+
+  (r.leg_b?`<div class="kv"><span><i class="dot" style="background:${r.leg_b_kind==='accepted'?'#10B981':'#F59E0B'}"></i>Route B ${r.leg_b_kind==='accepted'?'':'(preview) '}${esc(r.leg_b.hospital)}</span><b>${r.leg_b.minutes} min - ${r.leg_b.km} km</b></div>`:'')+
+  (r.leg_b?.preview_geometry?`<div class="sub">Dashed line is a straight-line preview only; accepted road geometry loads after hospital Accept.</div>`:'')+
+  `<div class="sub">No live traffic. Public OSRM demo server.</div>`}else $('routes').style.display='none'}
+
+function renderDash(){
+ countUp($('k1'),INC.filter(i=>i.status!=='DISMISSED').length);countUp($('k2'),INC.filter(i=>i.status==='PENDING_REVIEW').length);
+ countUp($('k3'),INC.reduce((n,i)=>n+(i.alerts||[]).filter(a=>a.state==='ACCEPTED').length,0));
+ countUp($('k4'),AMB.length);countUp($('k5'),Object.values(HOSP).filter(h=>!specialty(h.name)).length);countUp($('k6'),CAM.length);
+ const act=INC.filter(i=>i.status!=='DISMISSED');
+ $('inc').innerHTML=act.length?act.slice(0,12).map(i=>{const s=stage(i);return `<div class="inc ${i.id===sel?'sel':''}" data-id="${esc(i.id)}" tabindex="0" role="button">
+  <div class="t"><code>${esc(i.id)}</code>${badge(i)}</div><div class="sub">${esc(i.camera_id||'location')} - ${esc(src(i))}</div>
+  <div class="steps">${[0,1,2,3].map(k=>`<span class="${k<=s?'d':''}"></span>`).join('')}</div><div class="lab"><span>Reported</span><span>Verified</span><span>Alerting</span><span>Accepted</span></div></div>`}).join(''):'<div class="empty">No active incidents.<br>Simulate one from the Command Map.</div>';
+ document.querySelectorAll('.inc').forEach(e=>{e.onclick=()=>{sel=e.dataset.id;lastFit='';renderDash();mapData();renderSel();loadRoute(INC.find(i=>i.id===sel))};e.onkeydown=ev=>{if(ev.key==='Enter')e.click()}});
+ const cnt={};AMB.forEach(a=>{const s=ambStatus(a);cnt[s]=(cnt[s]||0)+1});const mx=Math.max(1,...Object.values(cnt));
+ $('fleet').innerHTML=AMB.length?Object.entries(cnt).map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><b>${v}</b></div><div class="bar" style="width:${v/mx*100}%"></div>`).join('')+'<div class="sub" style="margin-top:8px">All units simulated.</div>':'<div class="empty">No ambulances loaded</div>';
+ const ev=[];INC.forEach(i=>(i.log||[]).forEach(l=>ev.push({t:l.t,id:i.id,m:l.msg})));ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+ $('act').innerHTML=ev.length?ev.slice(0,10).map(e=>`<div style="padding:3px 0"><span style="color:var(--mut)">${ist(e.t)}</span> ${esc(e.id)} ${esc(e.m)}</div>`).join(''):'<div class="empty">Nothing yet.</div>'}
+
+const PREP=['Free a resuscitation bay','Trauma team on standby','Airway and haemorrhage-control kits ready','Blood bank notified (O-neg check)','CT / radiology team on standby','Surgical / ortho / neuro on-call alerted','Entrance triage nurse positioned'];
+const VRU=['Spinal-precaution equipment (collar / backboard)','Head-injury / neuro-observation bay prepared'];
+function renderHosp(){
+ const sv=$('hinc').value;$('hinc').innerHTML=INC.map(i=>`<option value="${esc(i.id)}">${esc(i.id)} - ${esc(i.status)}</option>`).join('')||'<option>No incidents</option>';
+ $('hinc').value=sv&&INC.some(i=>i.id===sv)?sv:(sel||(INC[0]||{}).id||'');
+ const it=INC.find(i=>i.id===$('hinc').value);
+ if(!it){$('hq').innerHTML='<div class="empty">No incident yet. Simulate one from the Command Map.</div>';$('chk').innerHTML='';}
+ else{const al=it.alerts||[];
+  $('hq').innerHTML=al.length?`<table><thead><tr><th>Hospital</th><th>Tier</th><th>Dist.</th><th>State</th><th>Reply</th><th>Simulate reply</th></tr></thead><tbody>`+al.map(a=>{
+   const cls=a.state==='ACCEPTED'?'win':(['STAND_DOWN','EXPIRED','BUSY'].includes(a.state)?'grey':'');
+   const sp=specialty(a.hospital)?' <span class="badge b-r" title="Name suggests a specialty centre or clinic, not a general trauma hospital">specialty</span>':'';
+   const b={ACCEPTED:'b-g',SENT:'b-a',BUSY:'b-m',EXPIRED:'b-m',STAND_DOWN:'b-m'}[a.state]||'b-m';
+   return `<tr class="${cls}"><td>${esc(a.hospital)}${sp}</td><td>${esc(a.tier_km)} km</td><td>${esc(a.distance_km)} km</td><td><span class="badge ${b}">${esc(a.state)}</span></td><td>${a.reply_seconds!=null?a.reply_seconds+' s':'-'}</td>
+   <td>${a.state==='SENT'?`<button class="btn g" data-a="accept" data-h="${esc(a.hospital_id)}">Accept</button> <button class="btn w" data-a="busy" data-h="${esc(a.hospital_id)}">Busy</button>`:''}</td></tr>`}).join('')+'</tbody></table>':'<div class="empty">'+(it.status==='PENDING_REVIEW'?'Waiting for human confirmation. No hospital has been alerted yet.':'No hospital alerted yet.')+'</div>';
+  document.querySelectorAll('#hq button[data-a]').forEach(b=>b.onclick=async()=>{await post('/incidents/'+it.id+'/ack',{hospital_id:b.dataset.h,response:b.dataset.a});await poll()});
+  const veh=JSON.stringify(it.event||{}).toLowerCase();const vru=/motor|bike|cycl|person|pedestr/.test(veh);
+  $('chk').innerHTML=PREP.concat(vru?VRU:[]).map(t=>`<label><input type="checkbox"> ${esc(t)}</label>`).join('')+(vru?'':'<div class="sub" style="padding-top:8px">Two extra items appear when the crash involves two-wheelers or pedestrians.</div>')}
+ renderDir()}
+function renderDir(){
+ const q=($('hs').value||'').toLowerCase(),all=$('hall').checked;
+ const L=Object.values(HOSP).filter(h=>(all||!specialty(h.name))&&(!q||(h.name||'').toLowerCase().includes(q)));
+ $('hcount').textContent=L.length+' shown of '+Object.keys(HOSP).length;
+ $('hdir').innerHTML=L.slice(0,150).map(h=>`<tr><td>${esc(h.name)}</td><td class="mono">${(+h.lat).toFixed(4)}, ${(+h.lon).toFixed(4)}</td><td>${h.trauma_capable===true?'Yes (simulated)':'Unknown'}</td><td>Unknown</td><td>Unknown</td><td>Unknown</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No match</td></tr>'}
+$('hs').oninput=renderDir;$('hall').onchange=renderDir;$('hinc').onchange=renderHosp;
+
+function renderAmb(){
+ const H=Object.values(HOSP).filter(h=>!specialty(h.name));
+ $('atab').innerHTML=AMB.length?AMB.map(a=>{const [la,lo]=ambLL(a);let best=null,bd=1e12;H.forEach(h=>{const d=hav([la,lo],[h.lat,h.lon]);if(d<bd){bd=d;best=h}});
+  const s=ambStatus(a),c={AVAILABLE:'b-g',DISPATCHED:'b-a',ON_SCENE:'b-r'}[s]||'b-m';
+  return `<tr><td><b>${esc(a.id||a.name)}</b></td><td><span class="badge ${c}">${esc(s)}</span></td><td class="mono">${(+la).toFixed(4)}</td><td class="mono">${(+lo).toFixed(4)}</td><td>${best?esc(best.name)+' - '+(bd/1000).toFixed(2)+' km':'-'}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">No ambulances loaded</td></tr>'}
+
+function renderAudit(){
+ const sv=$('ainc').value;$('ainc').innerHTML='<option value="">All incidents</option>'+INC.map(i=>`<option value="${esc(i.id)}">${esc(i.id)}</option>`).join('');$('ainc').value=sv;
+ const q=($('aq').value||'').toLowerCase();const ev=[];
+ INC.forEach(i=>{if(sv&&i.id!==sv)return;(i.log||[]).forEach(l=>{if(!q||(l.msg+i.id).toLowerCase().includes(q))ev.push({t:l.t,id:i.id,m:l.msg})})});
+ ev.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+ $('atrail').innerHTML=ev.slice(0,300).map(e=>`<tr><td class="mono">${ist(e.t)}</td><td class="mono">${esc(e.id)}</td><td>${esc(e.m)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">No events yet</td></tr>';
+ const rs=[];INC.forEach(i=>(i.alerts||[]).forEach(a=>{if(a.reply_seconds!=null)rs.push({h:a.hospital,s:a.reply_seconds,st:a.state})}));
+ const mx=Math.max(1,...rs.map(r=>r.s));
+ $('lat').innerHTML=rs.length?rs.slice(-10).map(r=>`<div class="kv"><span>${esc(r.h)} (${esc(r.st)})</span><b>${r.s} s</b></div><div class="bar" style="width:${Math.max(3,r.s/mx*100)}%"></div>`).join(''):'<div class="empty">No replies recorded yet. Press Accept or Busy on the Hospitals page.</div>'}
+$('aq').oninput=renderAudit;$('ainc').onchange=renderAudit;
+
+function render(){const v=(location.hash||'#dash').slice(1);renderDash();renderSel();if(v==='hospitals')renderHosp();if(v==='ambulances')renderAmb();if(v==='audit')renderAudit()}
+
+async function poll(){
+ try{const [i,a,c]=await Promise.all([j('/incidents'),j('/ambulances').catch(()=>AMB),j('/cameras').catch(()=>CAM)]);
+  INC=Array.isArray(i)?i:(i.incidents||[]);AMB=(Array.isArray(a)?a:Object.values(a||{})).filter(x=>x&&ambLL(x)[0]!=null);
+  CAM=Array.isArray(c)?c:Object.entries(c||{}).map(([k,v])=>({id:k,...v}));
+  $('st-flask').textContent='backend live';$('st-flask').className='chip ok';
+  if(!sel||!INC.some(x=>x.id===sel)){const f=INC.find(x=>x.status!=='DISMISSED');sel=f?f.id:null}
+  $('k4s').textContent=AMB.length?'simulated units':'none loaded';
+  render();mapData();loadRoute(INC.find(x=>x.id===sel))}
+ catch(e){$('st-flask').textContent='backend unreachable';$('st-flask').className='chip bad'}}
+
+/* tilt cards (max ~5 degrees) */
+document.querySelectorAll('.kpi').forEach(c=>{c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+ c.style.transform=`perspective(700px) rotateX(${-y*8}deg) rotateY(${x*8}deg) translateZ(4px)`});c.addEventListener('mouseleave',()=>c.style.transform='')});
+
+(async function boot(){
+ try{const h=await j('/hospitals');(Array.isArray(h)?h:Object.values(h)).forEach(x=>HOSP[x.id]=x)}catch(e){}
+ show((location.hash||'#dash').slice(1));initMap();await poll();setInterval(poll,2500)})();
+</script></body></html>

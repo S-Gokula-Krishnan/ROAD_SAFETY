@@ -2,12 +2,12 @@
   {
     "id": "AMB_01",
     "name": "Mock ambulance 01",
-    "lat": 12.966611,
-    "lon": 79.945477,
+    "lat": 12.968800,
+    "lon": 79.947900,
     "available": true,
     "snapped": true,
     "snap_distance_m": 35.1,
-    "seed_source": "OSM Sriperumbudur town node 243327628",
+    "seed_source": "MOCK position near Sri Devi Hospital",
     "source_url": "https://www.openstreetmap.org/node/243327628"
   },
   {
@@ -24,12 +24,12 @@
   {
     "id": "AMB_03",
     "name": "Mock ambulance 03",
-    "lat": 12.967034,
-    "lon": 79.946824,
+    "lat": 12.961500,
+    "lon": 79.950500,
     "available": true,
     "snapped": true,
     "snap_distance_m": 26.2,
-    "seed_source": "OSM Sri Sharada Hospital node 7820652174",
+    "seed_source": "MOCK position near Sri Sharada Hospital",
     "source_url": "https://www.openstreetmap.org/node/7820652174"
   },
   {
@@ -64,5 +64,59 @@
     "snap_distance_m": 46.0,
     "seed_source": "OSM Oragadam Industrial Park way 202471880",
     "source_url": "https://www.openstreetmap.org/way/202471880"
+  },
+  {
+    "id": "AMB_07",
+    "name": "Mock ambulance 07 (near Paranur Hospital)",
+    "lat": 12.736983,
+    "lon": 79.986689,
+    "status": "AVAILABLE",
+    "simulated": true,
+    "available": true
+  },
+  {
+    "id": "AMB_08",
+    "name": "Mock ambulance 08 (near Kasthuri Hospital, Chennai)",
+    "lat": 12.925016,
+    "lon": 80.116283,
+    "status": "AVAILABLE",
+    "simulated": true,
+    "available": true
+  },
+  {
+    "id": "AMB_09",
+    "name": "Mock ambulance 09 (near Shailaja Hospital)",
+    "lat": 12.954656,
+    "lon": 80.144337,
+    "status": "DISPATCHED",
+    "simulated": true,
+    "available": false
+  },
+  {
+    "id": "AMB_10",
+    "name": "Mock ambulance 10 (near Sri Venkateshwara`s C.M. Hospital)",
+    "lat": 12.984853,
+    "lon": 80.183392,
+    "status": "AVAILABLE",
+    "simulated": true,
+    "available": true
+  },
+  {
+    "id": "AMB_11",
+    "name": "Mock ambulance 11 (near Sri Ramachandra Hospital)",
+    "lat": 13.036952,
+    "lon": 80.137156,
+    "status": "BUSY",
+    "simulated": true,
+    "available": false
+  },
+  {
+    "id": "AMB_12",
+    "name": "Mock ambulance 12 (near Subam Specialities Hospitals)",
+    "lat": 13.04401,
+    "lon": 80.189849,
+    "status": "AVAILABLE",
+    "simulated": true,
+    "available": true
   }
 ]

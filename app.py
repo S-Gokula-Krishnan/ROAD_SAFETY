@@ -13,13 +13,16 @@ import time
 import uuid
 import base64
 import tempfile
-from datetime import datetime, timezone
+import re
+import importlib.util
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from math import radians, sin, cos, asin, sqrt
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, render_template, abort, send_file, send_from_directory, stream_with_context
 import routing
-from vision_visualization import annotate_predictions
+from vision_visualization import TemporalCollisionTracker, annotate_predictions
 from roboflow_workflow import (
     RoboflowNotConfiguredError,
     RoboflowWorkflowError,
@@ -33,7 +36,16 @@ try:
 except ImportError:
     pass
 FRONTEND_DIST = BASE / "static" / "command_center"
-HOSPITALS = {h["id"]: h for h in json.loads((BASE / "data/hospitals.json").read_text(encoding="utf-8"))}
+_EXCLUDED_HOSPITAL_NAME = re.compile(
+    r"\b(?:child\s*care|childcare|paediatric|pediatric|maternity|eyes?|optical|vision|ophthalm\w*|dent\w*|clinic|health\s*(?:care\s*)?(?:centre|center)|"
+    r"health\s+and\s+(?:maternity|primary|community)\s+(?:centre|center)|"
+    r"dispensary|polyclinic)\b", re.IGNORECASE,
+)
+_HOSPITAL_ROWS = json.loads((BASE / "data/hospitals.json").read_text(encoding="utf-8"))
+HOSPITALS = {
+    h["id"]: h for h in _HOSPITAL_ROWS
+    if not _EXCLUDED_HOSPITAL_NAME.search(str(h.get("name", "")))
+}
 CAMERAS = json.loads((BASE / "data/cameras.json").read_text(encoding="utf-8"))
 AMBULANCES = json.loads((BASE / "data/ambulances.json").read_text(encoding="utf-8"))
 MODEL_PATH = BASE.parent / "ROADGUARD_EMERGENCY" / "weights" / "archive_v1_2026-12-19" / "roadguard_6class_best.pt"
@@ -46,11 +58,14 @@ except ValueError:
 
 TIERS_KM = [2, 5, 10, 20, 30]          # widening search radius
 HOSPITALS_PER_TIER = 2                  # alert only the best N per tier
+MAX_ALERTS_PER_INCIDENT = 6
 ACK_TIMEOUT_S = float(os.environ.get("ACK_TIMEOUT_S", 30))
 URBAN_SPEED_KMPH = 30.0                 # for ETA estimate
 ROAD_FACTOR = 1.4                       # straight line -> road distance estimate
 
 app = Flask(__name__)
+from command_center import init_command_center
+init_command_center(app)
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
 LOCK = threading.RLock()
 INCIDENTS = {}
@@ -58,7 +73,7 @@ EVENT_IDS = {}
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(timespec="seconds")
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -109,6 +124,9 @@ def _result_detections(result):
 
 def dispatch_next_tier(inc):
     """Alert the best unalerted hospitals in the next tier that yields any."""
+    remaining_alert_slots = MAX_ALERTS_PER_INCIDENT - len(inc["alerts"])
+    if remaining_alert_slots <= 0:
+        return False
     already = {a["hospital_id"] for a in inc["alerts"]}
     ranked_all = routing.rank_hospitals((inc["lat"], inc["lon"]),
                                          [h for h in HOSPITALS.values() if h["id"] not in already])
@@ -116,7 +134,7 @@ def dispatch_next_tier(inc):
         radius = TIERS_KM[inc["tier_index"]]
         inc["tier_index"] += 1
         cands = [x for x in ranked_all if x["distance_m"] <= radius * 1000]
-        chosen = cands[:HOSPITALS_PER_TIER]
+        chosen = cands[:min(HOSPITALS_PER_TIER, remaining_alert_slots)]
         if chosen:
             for ranked in chosen:
                 h = ranked["hospital"]
@@ -200,6 +218,22 @@ def receive_event():
         lat, lon = cam["lat"], cam["lon"]
     if lat is None:
         return jsonify({"error": "no location: send location or a known camera_id"}), 422
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return jsonify({"error": "location lat/lon must be numeric"}), 422
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return jsonify({"error": "location lat/lon are out of range"}), 422
+    if source == "simulated":
+        nearest_ambulance_km = min((haversine_km(lat, lon, a["lat"], a["lon"]) for a in AMBULANCES), default=float("inf"))
+        nearest_hospital_km = min((haversine_km(lat, lon, h["lat"], h["lon"]) for h in HOSPITALS.values()), default=float("inf"))
+        if nearest_ambulance_km > 50 or nearest_hospital_km > 50:
+            return jsonify({
+                "error": "simulated incident is outside the demo response area (50 km service radius)",
+                "nearest_mock_ambulance_km": round(nearest_ambulance_km, 1),
+                "nearest_hospital_candidate_km": round(nearest_hospital_km, 1),
+                "suggested_cameras": ["CAMERA_01", "CAMERA_02"],
+            }), 422
 
     high = state.startswith("HIGH")
     inc = {
@@ -318,8 +352,10 @@ def model_predict():
             return jsonify({"error": "could not decode the uploaded image"}), 400
 
         detector = get_detector_model()
+        inference_started = time.perf_counter()
         with MODEL_LOCK:
             results = detector.predict(source=image, imgsz=640, conf=DETECTION_CONFIDENCE, verbose=False)
+        inference_ms = round((time.perf_counter() - inference_started) * 1000, 1)
         result = results[0]
         detections = _result_detections(result)
         rendered, detections, collision_pairs = annotate_predictions(
@@ -332,6 +368,7 @@ def model_predict():
         image_data = "data:image/jpeg;base64," + base64.b64encode(encoded.tobytes()).decode("ascii")
         return jsonify({
             "model": MODEL_PATH.name,
+            "inference_ms": inference_ms,
             "confidence_threshold": DETECTION_CONFIDENCE,
             "detections": detections,
             "possible_collisions": collision_pairs,
@@ -367,6 +404,8 @@ def model_live():
     @stream_with_context
     def frames():
         failed_reads = 0
+        collision_tracker = TemporalCollisionTracker()
+        stream_started = time.monotonic()
         try:
             while True:
                 ok, frame = capture.read()
@@ -379,8 +418,10 @@ def model_live():
                 failed_reads = 0
                 with MODEL_LOCK:
                     result = detector.predict(source=frame, imgsz=640, conf=DETECTION_CONFIDENCE, verbose=False)[0]
+                rows = _result_detections(result)
+                collisions = collision_tracker.update(rows, time.monotonic() - stream_started)
                 annotated, _, _ = annotate_predictions(
-                    frame.copy(), _result_detections(result), confidence_threshold=DETECTION_CONFIDENCE
+                    frame.copy(), rows, confidence_threshold=DETECTION_CONFIDENCE, collision_pairs=collisions
                 )
                 encoded_ok, encoded = cv2.imencode(".jpg", annotated)
                 if encoded_ok:
@@ -429,6 +470,8 @@ def model_simulated_live():
 
     @stream_with_context
     def frames():
+        collision_tracker = TemporalCollisionTracker()
+        stream_started = time.monotonic()
         try:
             while True:
                 ok, frame = capture.read()
@@ -439,8 +482,10 @@ def model_simulated_live():
                         break
                 with MODEL_LOCK:
                     result = detector.predict(source=frame, imgsz=640, conf=DETECTION_CONFIDENCE, verbose=False)[0]
+                rows = _result_detections(result)
+                collisions = collision_tracker.update(rows, time.monotonic() - stream_started)
                 annotated, _, _ = annotate_predictions(
-                    frame.copy(), _result_detections(result), confidence_threshold=DETECTION_CONFIDENCE
+                    frame.copy(), rows, confidence_threshold=DETECTION_CONFIDENCE, collision_pairs=collisions
                 )
                 encoded_ok, encoded = cv2.imencode(".jpg", annotated)
                 if encoded_ok:
@@ -467,7 +512,9 @@ def roboflow_model_predict():
         with tempfile.TemporaryDirectory(prefix="roadguard-roboflow-") as temp_dir:
             image_path = Path(temp_dir) / ("input" + suffix)
             uploaded.save(image_path)
+            inference_started = time.perf_counter()
             result = run_vehicle_workflow(image_path)
+            result["inference_ms"] = round((time.perf_counter() - inference_started) * 1000, 1)
             import cv2
 
             image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
@@ -490,6 +537,41 @@ def roboflow_model_predict():
         return jsonify({"error": str(exc)}), 502
 
 
+@app.get("/model/roboflow-status")
+def roboflow_status():
+    """Expose readiness only; never return the configured API key."""
+    configured = bool(os.environ.get("ROBOFLOW_API_KEY", "").strip())
+    try:
+        sdk_available = importlib.util.find_spec("inference_sdk") is not None
+        webrtc_sdk_available = importlib.util.find_spec("inference_sdk.webrtc") is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        sdk_available = False
+        webrtc_sdk_available = False
+    try:
+        native_webrtc_available = (
+            importlib.util.find_spec("aiortc") is not None
+            and importlib.util.find_spec("av") is not None
+        )
+    except (ImportError, ModuleNotFoundError, ValueError):
+        native_webrtc_available = False
+    image_ready = configured and sdk_available
+    video_ready = image_ready and webrtc_sdk_available and native_webrtc_available
+    if not configured:
+        message = "Roboflow not configured. Add ROBOFLOW_API_KEY to the local .env file and restart Flask."
+    elif not sdk_available:
+        message = "Roboflow SDK is missing from the active Flask environment."
+    elif not video_ready:
+        message = "Image workflow is configured; video streaming extras are not installed."
+    else:
+        message = "Roboflow image workflow and WebRTC video are configured."
+    return jsonify({
+        "configured": configured,
+        "image_ready": image_ready,
+        "video_ready": video_ready,
+        "message": message,
+    })
+
+
 @app.post("/model/roboflow-predict-video")
 def roboflow_model_predict_video():
     """Run an uploaded video through the saved Roboflow WebRTC Workflow."""
@@ -504,9 +586,12 @@ def roboflow_model_predict_video():
     try:
         uploaded.save(str(input_path))
         from roboflow_streaming import RoboflowStreamingError, process_video
+        inference_started = time.perf_counter()
         summary = process_video(input_path, output_path)
+        processing_ms = round((time.perf_counter() - inference_started) * 1000, 1)
         return jsonify({
             "provider": "Roboflow WebRTC", "video_url": f"/model/output/{output_name}",
+            "processing_ms": processing_ms,
             **summary,
         })
     except Exception as exc:
@@ -544,6 +629,7 @@ def model_predict_video():
         return jsonify({"error": "send a video file as multipart field 'video'"}), 400
 
     input_path = None
+    processing_started = time.perf_counter()
     try:
         import cv2
 
@@ -587,6 +673,7 @@ def model_predict_video():
         possible_collision_frames = 0
         sample_every = 3
         last_rendered = None
+        collision_tracker = TemporalCollisionTracker()
 
         while True:
             ok, frame = capture.read()
@@ -598,8 +685,10 @@ def model_predict_video():
                     results = detector.predict(source=frame, imgsz=640, conf=DETECTION_CONFIDENCE, verbose=False)
                 result = results[0]
                 frame_detections = _result_detections(result)
+                collision_pairs = collision_tracker.update(frame_detections, (processed - 1) / fps)
                 last_rendered, visible_detections, collision_pairs = annotate_predictions(
-                    frame.copy(), frame_detections, confidence_threshold=DETECTION_CONFIDENCE
+                    frame.copy(), frame_detections, confidence_threshold=DETECTION_CONFIDENCE,
+                    collision_pairs=collision_pairs, draw_collision_banner=False,
                 )
                 inference_frames += 1
                 detections += len(visible_detections)
@@ -622,6 +711,7 @@ def model_predict_video():
 
         return jsonify({
             "model": MODEL_PATH.name,
+            "processing_ms": round((time.perf_counter() - processing_started) * 1000, 1),
             "confidence_threshold": DETECTION_CONFIDENCE,
             "processed_frames": processed,
             "inference_frames": inference_frames,

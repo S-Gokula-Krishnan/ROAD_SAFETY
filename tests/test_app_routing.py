@@ -39,7 +39,7 @@ class AppRoutingContractTests(unittest.TestCase):
         result=self.client.get('/',follow_redirects=True)
         self.assertEqual(result.status_code,200)
         html=result.get_data(as_text=True)
-        self.assertIn('RoadGuard Emergency',html)
+        self.assertIn('ResQBridge', html)
         self.assertIn('/control-room/assets/',html)
         script=re.search(r'<script[^>]+src="([^"]+)"',html)
         self.assertIsNotNone(script)
