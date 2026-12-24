@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audit and logs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#38bdf8}a:hover{color:#7dd3fc}
+</style>
+</helmet>
+<div style="min-height:1100px;background:#060a13;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-wrap:wrap">
+
+<aside style="width:232px;flex:none;box-sizing:border-box;background:#080e1c;border-right:1px solid #1c2a44;padding:22px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+<div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;color:#04162b">RG</div>
+<div><div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;letter-spacing:.01em">RoadGuard</div><div style="font-size:11px;color:#8b9bb2">Emergency command centre</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="{{n.href}}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;min-height:44px;box-sizing:border-box;text-decoration:none;background:{{n.bg}};color:{{n.fg}};box-shadow:{{n.rail}}">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="{{n.d}}"></path></svg>
+<span style="flex:1">{{n.label}}</span>
+<span style="font-size:10px;letter-spacing:.06em;color:#8b9bb2;border:1px solid #243452;border-radius:99px;padding:1px 7px">{{n.tag}}</span>
+</a>
+</sc-for>
+<div style="flex:1"></div>
+<div style="border:1px solid #3b2f12;background:#1a1405;border-radius:12px;padding:10px 12px;font-size:12px;color:#fcd34d">Prototype. All hospitals, ambulances and cameras are simulated. Real emergency: 112 / 108.</div>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;box-sizing:border-box;padding:24px 28px 32px;display:flex;flex-direction:column;gap:16px">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><div><h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;letter-spacing:-.01em">Audit and logs</h1><div style="color:#8b9bb2;margin-top:2px">Who did what, and when.</div></div><div style="flex:1"></div><span style="font-size:12px;border:1px solid #78591a;color:#fcd34d;border-radius:99px;padding:4px 10px">SIMULATION</span></header>
+
+<div style="border:1px solid #243452;background:#0a1222;border-radius:12px;padding:12px 14px;color:#a9b6c9"><b style="color:#f1f5f9">Purpose.</b> A record of who did what and when, for review after an incident. It is a plain log, not claimed to be tamper-proof.</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><span style="min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:10px;border:1px solid {{t.b}};background:{{t.bg}};color:{{t.f}}">{{t.l}}</span></sc-for>
+<div style="flex:1"></div>
+<label style="display:flex;align-items:center;gap:8px;border:1px solid #243452;background:#0d1526;border-radius:10px;padding:0 12px;min-height:44px;box-sizing:border-box;min-width:220px"><input aria-label="Search log" placeholder="Search entity, actor, reference" style="background:transparent;border:0;outline:0;color:#f1f5f9;font:inherit;flex:1;min-width:0"></label>
+<button style="min-height:44px;border-radius:10px;border:1px solid #243452;background:transparent;color:#cbd5e1;padding:0 16px;font:inherit">Filter</button>
+<button style="min-height:44px;border-radius:10px;border:1px solid #38bdf8;background:rgba(56,189,248,.12);color:#7dd3fc;padding:0 16px;font:inherit;font-weight:600">Export CSV</button>
+</div>
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px;padding:8px 12px;overflow-x:auto">
+<div style="min-width:900px">
+<div style="display:grid;grid-template-columns:96px 120px 100px minmax(0,1.6fr) 100px 90px 90px 100px;gap:10px;padding:10px 0;font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase;border-bottom:1px solid #1c2a44"><span>Time</span><span>Actor</span><span>Role</span><span>Action</span><span>Entity</span><span>Source</span><span>Outcome</span><span>Reference</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9"><div style="display:grid;grid-template-columns:96px 120px 100px minmax(0,1.6fr) 100px 90px 90px 100px;gap:10px;padding:10px 0;border-bottom:1px solid #16223a;font-size:13px;align-items:center"><span style="font-family:'JetBrains Mono',monospace;color:#94a3b8">{{r.t}}</span><span>{{r.a}}</span><span style="color:#94a3b8">{{r.role}}</span><span>{{r.act}}</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px">{{r.e}}</span><span style="color:#94a3b8">{{r.s}}</span><span style="color:{{r.c}}">{{r.o}}</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8b9bb2">{{r.ref}}</span></div></sc-for>
+</div></div>
+<div style="font-size:12px;color:#8b9bb2">Sample entries. Hospital names appear in full, never as raw map IDs.</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const nav = [
+['Overview','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Main.dc.html',''],
+['Command map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14','','existing'],
+['Incidents','M12 3l10 18H2zM12 10v5M12 18h.01','Incidents.dc.html',''],
+['Detection coverage','M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12h.01M12 16v4','Coverage.dc.html',''],
+['Vehicle safety','M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4','Vehicle.dc.html',''],
+['YOLOv8 detector','M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8','Yolo.dc.html','existing'],
+['Hospital inbox','M4 3h16v18H4zM12 8v8M8 12h8','Hospitals.dc.html',''],
+['Ambulance fleet','M2 16V7h11v9M13 10h4l3 3v3h-7M5 19h2M16 19h2','',''],
+['Audit and logs','M6 3h9l4 4v14H6zM9 12h7M9 16h7','Audit.dc.html',''],
+['Settings','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2','','']
+].map(([label,d,href,tag]) => {
+const on = label === 'Audit and logs';
+return { label, d, href: href || '#', tag, bg: on ? 'rgba(56,189,248,.12)' : 'transparent', fg: on ? '#7dd3fc' : '#a9b6c9', rail: on ? 'inset 3px 0 0 #38bdf8' : 'none' };
+});
+
+const tabs=[['Business audit trail',1],['Technical logs',0],['Performance',0]].map(([l,on])=>({l,b:on?'#38bdf8':'#243452',bg:on?'rgba(56,189,248,.14)':'transparent',f:on?'#7dd3fc':'#a9b6c9'}));
+const R=(t,a,role,act,e,s,o,ref)=>({t,a,role,act,e,s,o,ref,c:o==='OK'?'#6ee7b7':o==='TIMEOUT'?'#fca5a5':'#fcd34d'});
+const rows=[
+R('08:17:41','Hospital desk','Coordinator','Gamma Medical Centre accepted pre-alert','INC-EB9AFE','Hospital','OK','REF-0412'),
+R('08:17:29','Operator 01','Dispatcher','Confirmed crash, dispatched AMB_06','INC-EB9AFE','Console','OK','REF-0411'),
+R('08:17:20','System','Automation','Held for human review','INC-EB9AFE','Backend','PENDING','REF-0410'),
+R('08:17:12','System','Automation','Merged citizen report with camera event','INC-EB9AFE','Backend','OK','REF-0409'),
+R('08:16:58','Citizen','Reporter','Submitted simulated report','INC-EB9AFE','Citizen','OK','REF-0408'),
+R('08:12:40','Operator 01','Dispatcher','Marked false alarm','INC-90B2F4','Console','OK','REF-0403'),
+R('08:09:05','Tambaram Care','Coordinator','No reply within 30 s, escalated','INC-07CD74','Backend','TIMEOUT','REF-0399'),
+R('08:02:11','System','Automation','Route A estimate cached','INC-A2FDCE','Routing','OK','REF-0391')];
+return {nav,tabs,rows};
+
+}
+}
+</script>
+</body>
+</html>

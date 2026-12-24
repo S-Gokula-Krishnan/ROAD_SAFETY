@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hospital inbox</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#38bdf8}a:hover{color:#7dd3fc}
+</style>
+</helmet>
+<div style="min-height:1180px;background:#060a13;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-wrap:wrap">
+
+<aside style="width:232px;flex:none;box-sizing:border-box;background:#080e1c;border-right:1px solid #1c2a44;padding:22px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+<div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;color:#04162b">RG</div>
+<div><div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;letter-spacing:.01em">RoadGuard</div><div style="font-size:11px;color:#8b9bb2">Emergency command centre</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="{{n.href}}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;min-height:44px;box-sizing:border-box;text-decoration:none;background:{{n.bg}};color:{{n.fg}};box-shadow:{{n.rail}}">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="{{n.d}}"></path></svg>
+<span style="flex:1">{{n.label}}</span>
+<span style="font-size:10px;letter-spacing:.06em;color:#8b9bb2;border:1px solid #243452;border-radius:99px;padding:1px 7px">{{n.tag}}</span>
+</a>
+</sc-for>
+<div style="flex:1"></div>
+<div style="border:1px solid #3b2f12;background:#1a1405;border-radius:12px;padding:10px 12px;font-size:12px;color:#fcd34d">Prototype. All hospitals, ambulances and cameras are simulated. Real emergency: 112 / 108.</div>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;box-sizing:border-box;padding:24px 28px 32px;display:flex;flex-direction:column;gap:16px">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><div><h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;letter-spacing:-.01em">Hospital inbox</h1><div style="color:#8b9bb2;margin-top:2px">Pre-alerts and hospital replies for each incident.</div></div><div style="flex:1"></div><span style="font-size:12px;border:1px solid #78591a;color:#fcd34d;border-radius:99px;padding:4px 10px">SIMULATION</span></header>
+
+<div style="border:1px solid #243452;background:#0a1222;border-radius:12px;padding:12px 14px;color:#a9b6c9"><b style="color:#f1f5f9">Purpose.</b> Where hospitals answer a pre-alert: accept, report busy, or ask for more information. Dispatchers see every response. A hospital coordinator sees only alerts sent to their own hospital.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:10px;background:rgba(56,189,248,.14);border:1px solid #38bdf8;color:#7dd3fc;font-weight:600">Dispatcher view</span>
+<span style="min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:10px;border:1px solid #243452;color:#a9b6c9">Hospital coordinator view</span>
+</div>
+<section style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase">Pre-alert queue, INC-EB9AFE, widening tiers 2, 5, 10 km</div>
+<sc-for list="{{alerts}}" as="a" hint-placeholder-count="5">
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px;border-left:4px solid {{a.c}};display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:14px;align-items:center">
+<div style="min-width:0"><div style="font-weight:600;font-size:15px">{{a.name}}</div><div style="font-size:12px;color:#8b9bb2">Tier {{a.tier}} km · {{a.dist}} km straight line · {{a.reply}}</div></div>
+<div style="font-size:12px;color:#94a3b8">{{a.note}}</div>
+<span style="font-size:12px;font-weight:600;border-radius:99px;padding:5px 12px;color:{{a.c}};background:{{a.bg}};border:1px solid {{a.c}};white-space:nowrap">{{a.state}}</span>
+</div>
+</sc-for>
+<div style="font-size:12px;color:#8b9bb2">Only one hospital is confirmed for transport. The others are told to stand down. If nobody answers in 30 s the next tier is alerted.</div>
+</div>
+<aside style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px;border-color:#38bdf8">
+<div style="font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase;margin-bottom:8px">Coordinator response, Gamma Medical</div>
+<div style="font-size:13px;color:#a9b6c9;margin-bottom:10px">Crash 3.3 km away. Two casualties reported by a citizen. Unverified.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button style="min-height:44px;border:0;border-radius:10px;background:#10b981;color:#04170f;padding:0 16px;font:inherit;font-weight:700">Accept</button><button style="min-height:44px;border-radius:10px;border:1px solid #78591a;background:rgba(245,158,11,.08);color:#fcd34d;padding:0 16px;font:inherit;font-weight:600">Busy</button><button style="min-height:44px;border-radius:10px;border:1px solid #243452;background:transparent;color:#cbd5e1;padding:0 16px;font:inherit">Need information</button></div>
+</div>
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px">
+<div style="font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase;margin-bottom:8px">Readiness checklist, reported by coordinator</div>
+<sc-for list="{{ready}}" as="r" hint-placeholder-count="5">
+<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #16223a;font-size:13px"><span>{{r.k}}</span><span style="color:{{r.c}}">{{r.v}}</span></div>
+</sc-for>
+<div style="font-size:11px;color:#8b9bb2;margin-top:8px">No hospital capacity is known by default. Items stay Unknown until a coordinator reports them.</div>
+</div>
+</aside>
+</section>
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px">
+<div style="font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase;margin-bottom:10px">Hospital directory, nearest first</div>
+<sc-for list="{{dir}}" as="d" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) 90px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #16223a;font-size:13px;align-items:center"><span>{{d.name}}</span><span style="font-family:'JetBrains Mono',monospace;color:#94a3b8">{{d.km}} km</span><span style="color:#8b9bb2">Trauma: {{d.trauma}}</span><span style="color:#8b9bb2">Contact: {{d.contact}}</span></div>
+</sc-for>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+const nav = [
+['Overview','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Main.dc.html',''],
+['Command map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14','','existing'],
+['Incidents','M12 3l10 18H2zM12 10v5M12 18h.01','Incidents.dc.html',''],
+['Detection coverage','M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12h.01M12 16v4','Coverage.dc.html',''],
+['Vehicle safety','M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4','Vehicle.dc.html',''],
+['YOLOv8 detector','M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8','Yolo.dc.html','existing'],
+['Hospital inbox','M4 3h16v18H4zM12 8v8M8 12h8','Hospitals.dc.html',''],
+['Ambulance fleet','M2 16V7h11v9M13 10h4l3 3v3h-7M5 19h2M16 19h2','',''],
+['Audit and logs','M6 3h9l4 4v14H6zM9 12h7M9 16h7','Audit.dc.html',''],
+['Settings','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2','','']
+].map(([label,d,href,tag]) => {
+const on = label === 'Hospital inbox';
+return { label, d, href: href || '#', tag, bg: on ? 'rgba(56,189,248,.12)' : 'transparent', fg: on ? '#7dd3fc' : '#a9b6c9', rail: on ? 'inset 3px 0 0 #38bdf8' : 'none' };
+});
+
+const A=(name,tier,dist,reply,note,state,c,bg)=>({name,tier,dist,reply,note,state,c,bg});
+const alerts=[
+A('Gamma Medical Centre','2','1.9','replied in 8 s','Accepted. Selected for Route B.','ACCEPTED','#6ee7b7','rgba(16,185,129,.1)'),
+A('Sri Raghav Hospital','2','2.0','replied in 14 s','Reports no free bay.','BUSY','#fcd34d','rgba(245,158,11,.1)'),
+A('Chrompet General','5','4.2','waiting 21 s','Asked for patient count.','NEED INFORMATION','#7dd3fc','rgba(56,189,248,.1)'),
+A('Tambaram Care Centre','5','4.8','30 s timeout','No reply. Escalated.','NO RESPONSE','#fca5a5','rgba(239,68,68,.08)'),
+A('Medway Hospital','10','8.1','sent 02 s ago','Stand down once one accepts.','SENT','#cbd5e1','rgba(148,163,184,.1)')];
+const ready=[{k:'Emergency bay free',v:'Unknown',c:'#fcd34d'},{k:'Trauma team on call',v:'Unknown',c:'#fcd34d'},{k:'Blood available',v:'Unknown',c:'#fcd34d'},{k:'Operating theatre',v:'Unknown',c:'#fcd34d'},{k:'Last coordinator update',v:'None yet',c:'#8b9bb2'}];
+const dir=[{name:'Gamma Medical Centre',km:'1.9',trauma:'Unknown',contact:'Not listed'},{name:'Sri Raghav Hospital',km:'2.0',trauma:'Unknown',contact:'Not listed'},{name:'Chrompet General',km:'4.2',trauma:'Unknown',contact:'Simulated'},{name:'Tambaram Care Centre',km:'4.8',trauma:'Unknown',contact:'Simulated'}];
+return {nav,alerts,ready,dir};
+
+}
+}
+</script>
+</body>
+</html>

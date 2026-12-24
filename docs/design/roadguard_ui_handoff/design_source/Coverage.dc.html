@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Detection coverage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#38bdf8}a:hover{color:#7dd3fc}
+</style>
+</helmet>
+<div style="min-height:1180px;background:#060a13;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-wrap:wrap">
+
+<aside style="width:232px;flex:none;box-sizing:border-box;background:#080e1c;border-right:1px solid #1c2a44;padding:22px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+<div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;color:#04162b">RG</div>
+<div><div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;letter-spacing:.01em">RoadGuard</div><div style="font-size:11px;color:#8b9bb2">Emergency command centre</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="{{n.href}}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;min-height:44px;box-sizing:border-box;text-decoration:none;background:{{n.bg}};color:{{n.fg}};box-shadow:{{n.rail}}">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="{{n.d}}"></path></svg>
+<span style="flex:1">{{n.label}}</span>
+<span style="font-size:10px;letter-spacing:.06em;color:#8b9bb2;border:1px solid #243452;border-radius:99px;padding:1px 7px">{{n.tag}}</span>
+</a>
+</sc-for>
+<div style="flex:1"></div>
+<div style="border:1px solid #3b2f12;background:#1a1405;border-radius:12px;padding:10px 12px;font-size:12px;color:#fcd34d">Prototype. All hospitals, ambulances and cameras are simulated. Real emergency: 112 / 108.</div>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;box-sizing:border-box;padding:24px 28px 32px;display:flex;flex-direction:column;gap:16px">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><div><h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;letter-spacing:-.01em">Detection coverage</h1><div style="color:#8b9bb2;margin-top:2px">Which roads a camera can verify, and which nobody has checked.</div></div><div style="flex:1"></div><span style="font-size:12px;border:1px solid #78591a;color:#fcd34d;border-radius:99px;padding:4px 10px">SIMULATION</span></header>
+
+<div style="border:1px solid #243452;background:#0a1222;border-radius:12px;padding:12px 14px;color:#a9b6c9"><b style="color:#f1f5f9">Purpose.</b> Shows which road segments have a camera that can verify a crash, which are verified camera-free, and which are not surveyed. Nothing is assumed: a segment is Unknown until someone surveys it.</div>
+<section style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px;flex:999 1 600px;min-width:0">
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:10px;font-size:12px;color:#a9b6c9">
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#38bdf8" stroke-width="4"/></svg> Camera verified</span>
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#10b981" stroke-width="4" stroke-dasharray="8 5"/></svg> Camera-free verified</span>
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#8b9bb2" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/></svg> Coverage unknown</span>
+</div>
+<svg viewBox="0 0 760 460" width="100%" role="img" aria-label="Illustrative road network with camera verified, camera-free and unknown segments" style="display:block;background:#0a1222;border-radius:12px;border:1px solid #1c2a44">
+<g fill="none" stroke-linecap="round">
+<path d="M40 380 L220 300 L380 250 L560 150 L720 90" stroke="#38bdf8" stroke-width="6"/>
+<path d="M220 300 L260 410 L420 430" stroke="#10b981" stroke-width="6" stroke-dasharray="14 9"/>
+<path d="M380 250 L450 340 L650 380" stroke="#8b9bb2" stroke-width="3" stroke-dasharray="3 9"/>
+<path d="M560 150 L600 40" stroke="#8b9bb2" stroke-width="3" stroke-dasharray="3 9"/>
+<path d="M40 380 L60 220 L140 90" stroke="#8b9bb2" stroke-width="3" stroke-dasharray="3 9"/>
+</g>
+<g fill="#0d1526" stroke="#38bdf8" stroke-width="2"><circle cx="220" cy="300" r="9"/><circle cx="380" cy="250" r="9"/><circle cx="560" cy="150" r="9"/></g>
+<g font-family="Inter,sans-serif" font-size="12" fill="#cbd5e1"><text x="232" y="322">CAMERA_03</text><text x="392" y="272">CAMERA_06</text><text x="572" y="172">CAMERA_08</text><text x="272" y="404">Surveyed, no camera</text><text x="470" y="370">Not surveyed</text><text x="70" y="170">Not surveyed</text></g>
+</svg>
+<div style="font-size:11px;color:#8b9bb2;margin-top:8px">Illustration only. Positions are a layout sample, not real survey results. Segments are distinguished by line style as well as colour.</div>
+</div>
+<aside style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px;display:flex;align-items:center;gap:14px"><div style="font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;color:{{s.c}}">{{s.n}}</div><div><div style="font-weight:600">{{s.l}}</div><div style="font-size:12px;color:#8b9bb2">{{s.d}}</div></div></div>
+</sc-for>
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px"><div style="font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase;margin-bottom:6px">Surveying a segment</div><div style="font-size:13px;color:#a9b6c9">Pick a road segment, record whether a camera sees it, add who checked and when. Unchecked segments never appear as covered.</div><button style="margin-top:10px;min-height:44px;border-radius:10px;border:1px solid #38bdf8;background:rgba(56,189,248,.12);color:#7dd3fc;padding:0 16px;font:inherit;font-weight:600">Record survey</button></div>
+</aside>
+</section>
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:16px"><div style="font-size:11px;letter-spacing:.07em;color:#8b9bb2;text-transform:uppercase;margin-bottom:8px">Survey log</div>
+<div style="display:grid;grid-template-columns:minmax(0,1.5fr) 150px 120px minmax(0,1fr);gap:10px;font-size:11px;color:#8b9bb2;padding-bottom:6px;border-bottom:1px solid #1c2a44;text-transform:uppercase;letter-spacing:.07em"><span>Segment</span><span>Status</span><span>Surveyed</span><span>By</span></div>
+<sc-for list="{{log}}" as="l" hint-placeholder-count="4"><div style="display:grid;grid-template-columns:minmax(0,1.5fr) 150px 120px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid #16223a;font-size:13px"><span>{{l.seg}}</span><span style="color:{{l.c}}">{{l.st}}</span><span style="color:#94a3b8">{{l.d}}</span><span style="color:#94a3b8">{{l.by}}</span></div></sc-for>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() {
+const nav = [
+['Overview','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Main.dc.html',''],
+['Command map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14','','existing'],
+['Incidents','M12 3l10 18H2zM12 10v5M12 18h.01','Incidents.dc.html',''],
+['Detection coverage','M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12h.01M12 16v4','Coverage.dc.html',''],
+['Vehicle safety','M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4','Vehicle.dc.html',''],
+['YOLOv8 detector','M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8','Yolo.dc.html','existing'],
+['Hospital inbox','M4 3h16v18H4zM12 8v8M8 12h8','Hospitals.dc.html',''],
+['Ambulance fleet','M2 16V7h11v9M13 10h4l3 3v3h-7M5 19h2M16 19h2','',''],
+['Audit and logs','M6 3h9l4 4v14H6zM9 12h7M9 16h7','Audit.dc.html',''],
+['Settings','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2','','']
+].map(([label,d,href,tag]) => {
+const on = label === 'Detection coverage';
+return { label, d, href: href || '#', tag, bg: on ? 'rgba(56,189,248,.12)' : 'transparent', fg: on ? '#7dd3fc' : '#a9b6c9', rail: on ? 'inset 3px 0 0 #38bdf8' : 'none' };
+});
+
+const stats=[{n:'3',l:'Camera verified',d:'Segments with a confirmed view',c:'#7dd3fc'},{n:'1',l:'Camera-free verified',d:'Checked and no camera sees it',c:'#6ee7b7'},{n:'4',l:'Coverage unknown',d:'Not surveyed yet',c:'#cbd5e1'}];
+const log=[{seg:'GST Road, Guindy to Kathipara',st:'CAMERA VERIFIED',c:'#7dd3fc',d:'sample',by:'sample'},{seg:'Vandalur approach',st:'CAMERA-FREE VERIFIED',c:'#6ee7b7',d:'sample',by:'sample'},{seg:'Koyambedu link road',st:'COVERAGE UNKNOWN',c:'#cbd5e1',d:'\u2014',by:'\u2014'},{seg:'Tambaram bypass',st:'COVERAGE UNKNOWN',c:'#cbd5e1',d:'\u2014',by:'\u2014'}];
+return {nav,stats,log};
+
+}
+}
+</script>
+</body>
+</html>

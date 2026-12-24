@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Operations overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#38bdf8}a:hover{color:#7dd3fc}
+</style>
+</helmet>
+<div style="min-height:1240px;background:#060a13;color:#f1f5f9;font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45;display:flex;flex-wrap:wrap">
+
+<aside style="width:232px;flex:none;box-sizing:border-box;background:#080e1c;border-right:1px solid #1c2a44;padding:22px 14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+<div style="width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;color:#04162b">RG</div>
+<div><div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;letter-spacing:.01em">RoadGuard</div><div style="font-size:11px;color:#8b9bb2">Emergency command centre</div></div>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="10">
+<a href="{{n.href}}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;min-height:44px;box-sizing:border-box;text-decoration:none;background:{{n.bg}};color:{{n.fg}};box-shadow:{{n.rail}}">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="{{n.d}}"></path></svg>
+<span style="flex:1">{{n.label}}</span>
+<span style="font-size:10px;letter-spacing:.06em;color:#8b9bb2;border:1px solid #243452;border-radius:99px;padding:1px 7px">{{n.tag}}</span>
+</a>
+</sc-for>
+<div style="flex:1"></div>
+<div style="border:1px solid #3b2f12;background:#1a1405;border-radius:12px;padding:10px 12px;font-size:12px;color:#fcd34d">Prototype. All hospitals, ambulances and cameras are simulated. Real emergency: 112 / 108.</div>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;box-sizing:border-box;padding:24px 28px 32px;display:flex;flex-direction:column;gap:18px">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:14px">
+<div>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:28px;letter-spacing:-.01em">Operations overview</h1>
+<div style="color:#8b9bb2;margin-top:2px">Sriperumbudur to Chennai corridor, NH 48</div>
+</div>
+<div style="flex:1"></div>
+<span style="border:1px solid #243452;border-radius:99px;padding:5px 12px;font-size:12px;color:#94a3b8;font-family:'JetBrains Mono',monospace">08:21 IST</span>
+<span style="border:1px solid #14532d;background:#06180f;border-radius:99px;padding:5px 12px;font-size:12px;color:#6ee7b7">Backend live</span>
+<span style="border:1px solid #78591a;background:#1a1405;border-radius:99px;padding:5px 12px;font-size:12px;color:#fcd34d">SIMULATION</span>
+</header>
+
+<section style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:14px;padding:14px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)">
+<div style="font-size:12px;color:#94a3b8">{{k.label}}</div>
+<div style="font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:32px;line-height:1.15;margin:4px 0;color:{{k.c}}">{{k.value}}</div>
+<div style="font-size:11px;color:#8b9bb2">{{k.sub}}</div>
+</div>
+</sc-for>
+</section>
+
+<section style="display:flex;flex-wrap:wrap;gap:16px">
+
+<div style="flex:999 1 560px;min-width:0;background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:16px">Command map</h2>
+<span style="font-size:11px;letter-spacing:.05em;color:#a78bfa;border:1px solid #3b2f6b;border-radius:99px;padding:2px 9px">EXISTING MODULE, SHOWN UNCHANGED</span>
+<div style="flex:1"></div>
+<span style="font-size:12px;color:#94a3b8">INC-EB9AFE, Vandalur</span>
+</div>
+<div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid #1c2a44;height:430px;background:#070d1a">
+<svg viewBox="0 0 760 430" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" role="img" aria-label="Illustration of the command map: crash site with Route A from the ambulance in cyan and Route B to the hospital in green">
+<defs>
+<radialGradient id="g1" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ef4444" stop-opacity=".45"></stop><stop offset="1" stop-color="#ef4444" stop-opacity="0"></stop></radialGradient>
+</defs>
+<rect width="760" height="430" fill="#070d1a"></rect>
+<path d="M0 300 C120 270 160 330 260 300 S420 380 520 340 S700 380 760 360 L760 430 L0 430Z" fill="#0a1830"></path>
+<g stroke="#12203a" stroke-width="1"><path d="M0 60H760M0 140H760M0 220H760M0 300H760M0 380H760M100 0V430M220 0V430M340 0V430M460 0V430M580 0V430M700 0V430"></path></g>
+<g stroke="#1b2c4d" stroke-width="2" fill="none"><path d="M0 110 C140 130 220 60 380 90 S600 40 760 70"></path><path d="M60 430 C120 330 180 250 300 210 S520 150 600 0"></path><path d="M0 250 C160 240 300 280 430 230 S640 200 760 220"></path><path d="M250 0 C260 90 230 170 280 250 S330 360 320 430"></path></g>
+<path d="M0 330 C140 300 240 250 380 200 S600 110 760 60" stroke="#26406b" stroke-width="5" fill="none" stroke-linecap="round"></path>
+<text x="560" y="86" fill="#5b7399" font-size="11" font-family="Inter,sans-serif" transform="rotate(-24 560 86)">NH 48</text>
+<path d="M130 335 C180 300 230 270 290 232 S370 205 420 195" stroke="#38bdf8" stroke-width="9" stroke-opacity=".18" fill="none" stroke-linecap="round"></path>
+<path d="M130 335 C180 300 230 270 290 232 S370 205 420 195" stroke="#38bdf8" stroke-width="4" fill="none" stroke-linecap="round"></path>
+<path d="M420 195 C470 170 520 150 560 128 S620 100 660 90" stroke="#10b981" stroke-width="9" stroke-opacity=".18" fill="none" stroke-linecap="round"></path>
+<path d="M420 195 C470 170 520 150 560 128 S620 100 660 90" stroke="#10b981" stroke-width="4" fill="none" stroke-linecap="round"></path>
+<circle cx="420" cy="195" r="60" fill="url(#g1)"></circle>
+<circle cx="420" cy="195" r="34" fill="none" stroke="#ef4444" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 4"></circle>
+<circle cx="420" cy="195" r="9" fill="#ef4444" stroke="#fff" stroke-width="2"></circle>
+<rect x="116" y="322" width="28" height="28" rx="8" fill="#0b2a42" stroke="#38bdf8" stroke-width="2"></rect>
+<path d="M122 339h16M130 331v16" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"></path>
+<rect x="648" y="76" width="28" height="28" rx="6" fill="#06231a" stroke="#10b981" stroke-width="2"></rect>
+<path d="M654 90h16M662 82v16" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"></path>
+<g fill="#f59e0b" opacity=".85"><rect x="250" y="122" width="9" height="9" rx="2"></rect><rect x="470" y="276" width="9" height="9" rx="2"></rect><rect x="560" y="250" width="9" height="9" rx="2"></rect><rect x="330" y="330" width="9" height="9" rx="2"></rect><rect x="610" y="170" width="9" height="9" rx="2"></rect><rect x="180" y="170" width="9" height="9" rx="2"></rect></g>
+<g fill="#38bdf8"><circle cx="300" cy="150" r="4"></circle><circle cx="520" cy="110" r="4"></circle><circle cx="90" cy="240" r="4"></circle></g>
+<g fill="#10b981"><circle cx="210" cy="380" r="6"></circle><circle cx="380" cy="262" r="6"></circle></g>
+<text x="152" y="372" fill="#94a3b8" font-size="11" font-family="Inter,sans-serif">AMB_06</text>
+<text x="436" y="186" fill="#fecaca" font-size="11" font-family="Inter,sans-serif">Crash, 150 m ring</text>
+<text x="600" y="120" fill="#94a3b8" font-size="11" font-family="Inter,sans-serif">Hospital</text>
+</svg>
+<div style="position:absolute;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap">
+<span style="background:rgba(12,19,33,.85);border:1px solid #243452;border-radius:10px;padding:6px 11px;font-size:12px">3D view</span>
+<span style="background:rgba(12,19,33,.85);border:1px solid #243452;border-radius:10px;padding:6px 11px;font-size:12px">Fit incident</span>
+<span style="background:rgba(12,19,33,.85);border:1px solid #243452;border-radius:10px;padding:6px 11px;font-size:12px">150 m ring</span>
+</div>
+<div style="position:absolute;left:12px;bottom:12px;display:flex;gap:10px;flex-wrap:wrap">
+<div style="background:rgba(12,19,33,.9);border:1px solid #243452;border-left:3px solid #38bdf8;border-radius:10px;padding:8px 12px"><div style="font-size:11px;color:#94a3b8">ROUTE A, AMBULANCE TO CRASH</div><div style="font-family:'JetBrains Mono',monospace;font-size:15px">19.2 min <span style="color:#8b9bb2;font-size:12px">19.31 km</span></div></div>
+<div style="background:rgba(12,19,33,.9);border:1px solid #243452;border-left:3px solid #10b981;border-radius:10px;padding:8px 12px"><div style="font-size:11px;color:#94a3b8">ROUTE B, CRASH TO HOSPITAL</div><div style="font-family:'JetBrains Mono',monospace;font-size:15px">4.5 min <span style="color:#8b9bb2;font-size:12px">3.27 km</span></div></div>
+<div style="background:rgba(12,19,33,.9);border:1px solid #243452;border-radius:10px;padding:8px 12px;font-size:11px;color:#8b9bb2;align-self:flex-end">STATIC_OSM_ESTIMATE. No live traffic.</div>
+</div>
+</div>
+</div>
+
+<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:16px">Active incidents</h2>
+<sc-for list="{{incidents}}" as="i" hint-placeholder-count="3">
+<div style="border:1px solid {{i.border}};background:{{i.bg}};border-radius:12px;padding:11px 12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<span style="font-family:'JetBrains Mono',monospace;font-weight:500">{{i.id}}</span>
+<span style="font-size:11px;border-radius:99px;padding:2px 9px;color:{{i.c}};background:{{i.cbg}};border:1px solid {{i.cb}}">{{i.status}}</span>
+</div>
+<div style="font-size:12px;color:#94a3b8;margin-top:3px">{{i.where}} · {{i.source}}</div>
+<div style="display:flex;gap:4px;margin-top:9px">
+<sc-for list="{{i.seg}}" as="s" hint-placeholder-count="4"><div style="flex:1;height:4px;border-radius:4px;background:{{s.bg}}"></div></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:10px;color:#8b9bb2;margin-top:4px"><span>Reported</span><span>Verified</span><span>Alerting</span><span>Accepted</span></div>
+</div>
+</sc-for>
+</div>
+<div style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:14px">
+<h2 style="margin:0 0 8px;font-family:'Space Grotesk',sans-serif;font-size:16px">Hospital responses</h2>
+<sc-for list="{{responses}}" as="r" hint-placeholder-count="4">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid #16233b"><span style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:{{r.c}}"></span>{{r.label}}</span><span style="font-family:'JetBrains Mono',monospace">{{r.n}}</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="display:flex;flex-wrap:wrap;gap:16px">
+<div style="flex:1.4 1 520px;min-width:0;background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:14px">
+<h2 style="margin:0 0 12px;font-family:'Space Grotesk',sans-serif;font-size:16px">Response pipeline, INC-EB9AFE</h2>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px">
+<sc-for list="{{pipeline}}" as="p" hint-placeholder-count="7">
+<div style="border:1px solid {{p.border}};background:{{p.bg}};border-radius:12px;padding:10px 8px;text-align:center">
+<div style="width:26px;height:26px;margin:0 auto 6px;border-radius:50%;border:1.5px solid {{p.c}};color:{{p.c}};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">{{p.n}}</div>
+<div style="font-size:12px;font-weight:600">{{p.title}}</div>
+<div style="font-size:10px;color:#8b9bb2;margin-top:2px">{{p.state}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="flex:1 1 380px;min-width:0;background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:16px">Latency, software vs human</h2><span style="font-size:11px;color:#8b9bb2">sample values</span></div>
+<div style="margin-top:10px;display:flex;flex-direction:column;gap:9px">
+<sc-for list="{{latency}}" as="l" hint-placeholder-count="4">
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:12px"><span style="color:#94a3b8">{{l.label}}</span><div style="height:8px;border-radius:6px;background:#111c33"><div style="width:{{l.w}};height:8px;border-radius:6px;background:#38bdf8"></div></div><span style="font-family:'JetBrains Mono',monospace;text-align:right">{{l.v}}</span></div>
+</sc-for>
+</div>
+<div style="margin:12px 0 8px;border-top:1px dashed #3b2f6b"></div>
+<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:12px"><span style="color:#c4b5fd">Human review</span><div style="height:8px;border-radius:6px;background:#111c33"><div style="width:62%;height:8px;border-radius:6px;background:#a78bfa"></div></div><span style="font-family:'JetBrains Mono',monospace;text-align:right">12 s</span></div>
+<div style="font-size:11px;color:#8b9bb2;margin-top:8px">Human decision time is tracked separately and never counted as software latency.</div>
+</div>
+</section>
+
+<section style="background:#0d1526;border:1px solid #1c2a44;border-radius:16px;padding:14px">
+<h2 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:16px">Recent activity</h2>
+<sc-for list="{{activity}}" as="a" hint-placeholder-count="5">
+<div style="display:grid;grid-template-columns:90px 130px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #16233b;font-size:13px"><span style="font-family:'JetBrains Mono',monospace;color:#8b9bb2">{{a.t}}</span><span style="font-family:'JetBrains Mono',monospace">{{a.id}}</span><span>{{a.msg}}</span><span style="font-size:11px;color:{{a.c}}">{{a.tag}}</span></div>
+</sc-for>
+</section>
+<div style="font-size:11px;color:#8b9bb2">Layout sample. In the live app every number comes from the backend, or shows a dash when nothing is connected.</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const nav = [
+['Overview','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Main.dc.html',''],
+['Command map','M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14','','existing'],
+['Incidents','M12 3l10 18H2zM12 10v5M12 18h.01','Incidents.dc.html',''],
+['Detection coverage','M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12h.01M12 16v4','Coverage.dc.html',''],
+['Vehicle safety','M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4','Vehicle.dc.html',''],
+['YOLOv8 detector','M3 7h4l2-3h6l2 3h4v12H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8','Yolo.dc.html','existing'],
+['Hospital inbox','M4 3h16v18H4zM12 8v8M8 12h8','Hospitals.dc.html',''],
+['Ambulance fleet','M2 16V7h11v9M13 10h4l3 3v3h-7M5 19h2M16 19h2','',''],
+['Audit and logs','M6 3h9l4 4v14H6zM9 12h7M9 16h7','Audit.dc.html',''],
+['Settings','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2','','']
+].map(([label,d,href,tag]) => {
+const on = label === 'Overview';
+return { label, d, href: href || '#', tag, bg: on ? 'rgba(56,189,248,.12)' : 'transparent', fg: on ? '#7dd3fc' : '#a9b6c9', rail: on ? 'inset 3px 0 0 #38bdf8' : 'none' };
+});
+const kpis = [
+{label:'Open incidents',value:'2',sub:'1 awaiting verification',c:'#38bdf8'},
+{label:'Awaiting review',value:'1',sub:'human decision needed',c:'#f59e0b'},
+{label:'Ambulances available',value:'7',sub:'DEMO units',c:'#10b981'},
+{label:'Hospitals accepted',value:'1',sub:'this session',c:'#10b981'},
+{label:'Vehicle units',value:'\u2014',sub:'not connected',c:'#8b9bb2'},
+{label:'Cameras',value:'13',sub:'simulated positions',c:'#f1f5f9'}
+];
+const seg = (n) => [0,1,2,3].map(k => ({ bg: k < n ? '#38bdf8' : '#1c2a44' }));
+const incidents = [
+{id:'INC-EB9AFE',status:'Hospital accepted',where:'CAMERA_12 Vandalur',source:'SIMULATED',seg:seg(4),c:'#6ee7b7',cbg:'rgba(16,185,129,.1)',cb:'#14532d',border:'#38bdf8',bg:'rgba(56,189,248,.06)'},
+{id:'INC-07CD74',status:'Alerting hospitals',where:'Sriperumbudur junction',source:'CITIZEN',seg:seg(3),c:'#fca5a5',cbg:'rgba(239,68,68,.1)',cb:'#7f1d1d',border:'#1c2a44',bg:'transparent'},
+{id:'INC-8BB10C',status:'Awaiting review',where:'CAMERA_05 Koyambedu',source:'AI CAMERA',seg:seg(1),c:'#fcd34d',cbg:'rgba(245,158,11,.1)',cb:'#78591a',border:'#1c2a44',bg:'transparent'}
+];
+const responses = [
+{label:'Accepted',n:'1',c:'#10b981'},{label:'Busy',n:'2',c:'#f59e0b'},{label:'Need information',n:'0',c:'#38bdf8'},{label:'No response',n:'1',c:'#8b9bb2'}
+];
+const st = ['Detect','Correlate','Verify','Route A','Pre-alert','Route B','Audit'];
+const stateOf = ['done','done','done','done','done','current','pending'];
+const pipeline = st.map((title,k) => {
+const s = stateOf[k];
+const c = s === 'done' ? '#10b981' : s === 'current' ? '#38bdf8' : '#5b6b84';
+return { n: k+1, title, state: s === 'done' ? 'Done' : s === 'current' ? 'In progress' : 'Waiting', c, border: s === 'current' ? '#38bdf8' : '#1c2a44', bg: s === 'current' ? 'rgba(56,189,248,.07)' : 'transparent' };
+});
+const latency = [
+{label:'Intake',w:'2%',v:'2 ms'},{label:'Correlation',w:'2%',v:'1 ms'},{label:'Route calculation',w:'70%',v:'3462 ms'},{label:'Alert dispatch',w:'30%',v:'1317 ms'}
+];
+const activity = [
+{t:'08:17:30',id:'INC-EB9AFE',msg:'Gamma Medical College Hospital replied BUSY',tag:'HOSPITAL',c:'#f59e0b'},
+{t:'08:17:29',id:'INC-EB9AFE',msg:'Pre-alert sent to nearest hospitals, tier 2 km',tag:'SYSTEM',c:'#a78bfa'},
+{t:'08:17:29',id:'INC-8BB10C',msg:'Suspected event held for human review, no hospital alerted',tag:'REVIEW',c:'#fcd34d'},
+{t:'08:17:12',id:'INC-EB9AFE',msg:'Citizen report merged with camera event within 150 m',tag:'CORRELATION',c:'#38bdf8'},
+{t:'08:16:58',id:'INC-EB9AFE',msg:'Ambulance AMB_06 selected by road time, not straight line',tag:'ROUTING',c:'#38bdf8'}
+];
+return { nav, kpis, incidents, responses, pipeline, latency, activity };
+}
+}
+</script>
+</body>
+</html>

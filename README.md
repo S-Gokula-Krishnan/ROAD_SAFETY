@@ -1,13 +1,25 @@
-# RoadGuard Emergency
+# ResQBridge / RoadGuard Emergency
 
 RoadGuard Emergency is a **simulated proof of concept** for crash review and hospital pre-alerts. It is not connected to 112/108, a traffic control room, real hospitals or a real ambulance fleet. Alerts are simulated in the app/console. Hospital trauma capability, beds and contact details are MOCK values and must be supplied by the project owner.
+
+```mermaid
+flowchart LR
+  D[Detector or citizen report] --> C[150 m incident correlation]
+  C --> R[Human review or high-confidence dispatch]
+  R --> A[Route A: mock ambulance to crash]
+  A --> H[Pre-alert nearby hospitals]
+  H -->|Accept| B[Route B: crash to accepted hospital]
+  H -->|Busy or timeout| E[Escalate to next hospital]
+  B --> L[Audit timeline]
+  E --> L
+```
 
 ## Current M1 data status
 
 - `data/hospitals.json` contains four named Sriperumbudur-area OSM candidates with OSM coordinates. It is a starter subset, not the full 30 km Overpass result. Run `scripts/fetch_hospitals.py` to replace it with the named OSM hospital features found by the 30 km query.
 - `trauma_capable`, `beds_available` and `contact` are deliberately `null`. Review the fetched names, then fill those fields yourself as mock demo data. The UI labels them MOCK.
-- `data/cameras.json` has the two selected OSM locality seed points. Run `scripts/prepare_stage1.py` to ask the OSRM driving profile for each nearest routable road point. The script prints each returned point and an OpenStreetMap link for you to inspect.
-- `data/ambulances.json` has six mock ambulance seeds. The same preparation script snaps their positions to driving roads and records `snapped: true`. Vehicle locations and availability are mock.
+- `data/cameras.json` has 13 simulated incident-origin points. `CAMERA_01` and `CAMERA_02` are the Sriperumbudur and Oragadam OSM seeds. `CAMERA_03` through `CAMERA_13` use the supplied approximate Chennai-corridor coordinates; a road snap was attempted but the public OSRM endpoint was unreachable, so those coordinates remain approximate. None is a live CCTV feed. The React dashboard loads the list from `GET /cameras` and draws the origins on the map.
+- `data/ambulances.json` has 12 mock ambulance records. The first six have OSM seed provenance; six additional units were placed at randomized offsets from nearby hospital candidates and are not road-snapped. Vehicle locations and availability are mock.
 - The OSM and public OSRM calls need an internet connection and no API key. The dashboard itself uses local Flask, Leaflet files and JSON. OSM background tiles need a connection; markers and demo data still load without tiles.
 
 The scripts are safe to rerun: the hospital fetcher preserves the three manual fields for matching OSM IDs, and the road preparation script only replaces its camera and ambulance files after every snap succeeds.
@@ -24,6 +36,8 @@ python app.py
 ```
 
 Open `http://localhost:5000/` for the control room or `http://localhost:5000/maptest` for the small Leaflet check. The map is centered on the Sriperumbudur area and uses the standard OpenStreetMap tile service with attribution.
+
+An optional 3D command-centre view is available at `http://localhost:5000/cc`. It uses local MapLibre assets and the existing `/incidents`, `/hospitals`, `/ambulances`, `/cameras`, `/incidents/<id>/ack`, and `/incidents/<id>/route` endpoints. The 3D dashboard link is also in the existing top bar. It is a separate view; the existing Leaflet Command Map and YOLOv8 Detector stay at `/`. OSM basemap tiles still require internet access.
 
 In a second PowerShell terminal, prepare the live OSM data and review the output:
 
@@ -51,14 +65,16 @@ OpenStreetMap data is available under the [Open Database License (ODbL)](https:/
 
 ## Camera and ambulance seed sources
 
-The selected camera areas are Sriperumbudur Junction on NH 48 and Oragadam Junction on SH 48/57. Their OSM locality seed points are:
+The camera list contains the Sriperumbudur and Oragadam seeds plus these simulated corridor points: `CAMERA_03` Kathipara Junction, `CAMERA_04` Guindy Junction, `CAMERA_05` Koyambedu Junction, `CAMERA_06` Porur Junction, `CAMERA_07` Maduravoyal, `CAMERA_08` Poonamallee, `CAMERA_09` Ambattur, `CAMERA_10` Tambaram, `CAMERA_11` Perungalathur, `CAMERA_12` Vandalur and `CAMERA_13` Chengalpattu approach. The last eleven coordinates are approximate user-provided junction points, not surveyed camera installations; they are marked as simulated and not road-snapped.
+
+The two OSM locality seed points are:
 
 | Camera | OSM seed | Seed coordinate | Meaning |
 |---|---|---:|---|
 | `CAMERA_01` | [node 243327628](https://www.openstreetmap.org/node/243327628) | 12.966600, 79.945800 | Sriperumbudur town point; not a road coordinate until snapped |
 | `CAMERA_02` | [node 3884413987](https://www.openstreetmap.org/node/3884413987) | 12.838650, 79.945240 | Oragadam town point; not a road coordinate until snapped |
 
-`scripts/prepare_stage1.py` sends these seed points to OSRM's public demo `nearest` service with the `driving` profile. The output is the nearest routable road point, not a surveyed CCTV installation coordinate. Check its printed OSM link before describing a camera as installed there. OSRM's public demo routing is an estimate and has no live traffic.
+`scripts/prepare_stage1.py` can send the saved seed coordinates to OSRM's public demo `nearest` service with the `driving` profile. It only writes camera and ambulance files if every snap succeeds. The output is the nearest routable road point, not a surveyed CCTV installation coordinate. OSRM's public demo routing is an estimate and has no live traffic.
 
 ## Detector event format
 
@@ -116,6 +132,7 @@ The Flask server binds to `127.0.0.1`.
 - `GET /hospital/<id>` - simulated hospital inbox
 - `POST /model/roboflow-predict` - run one uploaded image through the published Roboflow Workflow; accepts multipart field `image`
 - `POST /model/roboflow-predict-video` - run an uploaded video through the optional Roboflow WebRTC Workflow and return an annotated MP4 URL
+- `GET /model/roboflow-status` - report whether the local API key, SDK, and optional WebRTC extras are available; never returns the key
 - `GET /model/roboflow-live` - stream webcam frames through the optional Roboflow WebRTC Workflow as annotated MJPEG
 - `GET /model/live` - stream annotated local camera frames (MJPEG) through the existing local YOLO weights; default source is webcam index `0`
 - `POST /model/predict` and `POST /model/predict-video` - run uploaded image or video through the local YOLO weights
@@ -149,7 +166,7 @@ Header-based authentication is configured by the SDK. The client retries transie
 
 ### Optional Roboflow WebRTC video and webcam
 
-The Detector tab also has optional Roboflow WebRTC actions for an uploaded video and the Flask machine's webcam. The workflow sends `predictions` over the data channel; the app draws those boxes and labels onto returned frames. This path needs the WebRTC SDK extra, which is not part of the base `inference-sdk` install. Install it into the existing environment only if you want this optional feature:
+The Detector tab also has optional Roboflow WebRTC actions for an uploaded video and the Flask machine's webcam. The workflow sends `predictions` over the data channel; the app draws those boxes and labels onto returned frames. A readiness status disables the cloud buttons when the key or dependencies are missing, and explains the missing setup. Image/video results include annotated media downloads. This path needs the WebRTC SDK extra, which is not part of the base `inference-sdk` install. Install it into the existing environment only if you want this optional feature:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install "inference-sdk[webrtc]"
@@ -164,6 +181,21 @@ Offline tests (no Roboflow API key required):
 ```powershell
 .\.venv\Scripts\python.exe -m unittest tests.test_roboflow_workflow
 ```
+
+## What is real and simulated
+
+| Item | Source / status |
+| --- | --- |
+| Hospital names and seed coordinates | OpenStreetMap data; not a verified trauma directory |
+| Trauma capability, beds, contact details, fleet and ambulance readiness | Mock or unknown; not live |
+| Camera positions | Simulated incident origins; no CCTV stream |
+| Route geometry and ETA | OSRM or labelled straight-line fallback; static estimate with no live traffic |
+| Crash analysis | Heuristic review aid only; never an automatic confirmed crash |
+| 112/108 dispatch | Not integrated; call 112/108 for real emergencies |
+
+The local YOLOv8 model detects six road-user object classes. It is not a validated crash classifier. Red possible-collision highlighting is an illustrative heuristic that requires human review and must not be reported as a confirmed crash.
+
+Map data is © OpenStreetMap contributors and available under the [Open Database Licence (ODbL)](https://www.openstreetmap.org/copyright). The public OSRM demo service is used lightly for a prototype; it has no availability or traffic-time guarantee. Do not redistribute third-party crash datasets or video clips unless their source licence allows it. Do not store citizen names or vehicle plates.
 
 ## React command-room frontend
 

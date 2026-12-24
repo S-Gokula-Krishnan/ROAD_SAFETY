@@ -1,0 +1,21 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-23T08:30:00Z"},
+  "title": "RoadGuard Emergency UI design",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1440, "h": 1240, "title": "1 Operations overview", "expand": "fill"},
+    "Incidents.dc.html": {"x": 1520, "y": 0, "w": 1440, "h": 1100, "title": "2 Incident management", "expand": "fill"},
+    "Hospitals.dc.html": {"x": 3040, "y": 0, "w": 1440, "h": 1180, "title": "3 Hospital inbox", "expand": "fill"},
+    "Coverage.dc.html": {"x": 0, "y": 1360, "w": 1440, "h": 1180, "title": "4 Detection coverage", "expand": "fill"},
+    "Vehicle.dc.html": {"x": 1520, "y": 1360, "w": 1440, "h": 1200, "title": "5 Vehicle safety and sensors", "expand": "fill"},
+    "Yolo.dc.html": {"x": 3040, "y": 1360, "w": 1440, "h": 1180, "title": "6 YOLOv8 detector", "expand": "fill"},
+    "Audit.dc.html": {"x": 0, "y": 2680, "w": 1440, "h": 1100, "title": "7 Audit and logs", "expand": "fill"}
+  },
+  "order": ["Main.dc.html", "Incidents.dc.html", "Hospitals.dc.html", "Coverage.dc.html", "Vehicle.dc.html", "Yolo.dc.html", "Audit.dc.html"],
+  "notes": {
+    "title": {"x": 0, "y": -300, "text": "RoadGuard Emergency - command centre UI", "kind": "title1", "maxW": 4480}
+  },
+  "designSystems": []
+}
